@@ -90,13 +90,16 @@ Mỗi yêu cầu có mã `YC-…`, thuộc một chức năng trong `01_PHAM_VI.
 ### CN-TL-02 Nguồn tài liệu
 | Mã | Yêu cầu | Nguồn |
 |---|---|---|
-| YC-TL-02.1 | Chọn cả thư mục trên trang web, gồm thư mục con; đọc .docx, .pdf có chữ, .md, .txt; báo rõ file nào không đọc được và vì sao | Yêu cầu học viên 22/12/2026 |
+| YC-TL-02.1 | Chọn cả thư mục trên trang web, gồm thư mục con; đọc .docx, .pdf có chữ, .pdf ảnh quét, .xlsx, .md, .txt; báo rõ file nào không đọc được và vì sao | Yêu cầu học viên 22/12/2026 |
 | YC-TL-02.2 | Tự gợi ý số hiệu, tên, ngày ban hành, ngày hiệu lực, văn bản bị thay thế; người quản lý sửa và duyệt trước khi trợ lý dùng | Như trên |
 | YC-TL-02.3 | Mỗi nguồn hiện tình trạng: đang hiệu lực, sắp hết hạn (còn 30 ngày), hết hiệu lực, chưa đến ngày, thiếu ngày, chờ duyệt, ngừng dùng; xem được tại một ngày bất kỳ | Như trên |
 | YC-TL-02.4 | Duyệt văn bản mới có ghi "thay thế cho" thì văn bản cũ tự hết hiệu lực từ ngày văn bản mới có hiệu lực | Như trên |
 | YC-TL-02.5 | Nhập bản mới của tài liệu đã có thì tự đề nghị thay bản cũ; trùng nội dung thì bỏ qua | Đề xuất |
 | YC-TL-02.6 | Chỉ dùng văn bản có hiệu lực tại ngày tra cứu; báo văn bản thay thế và dẫn chiếu lỗi thời | NGUYEN_TAC P5 |
 | YC-TL-02.7 | Ẩn tên đơn vị trong câu trả lời theo danh sách do người quản lý nhập; bỏ trang bìa có tên người soạn | Yêu cầu học viên |
+| YC-TL-02.8 | Đọc .xlsx: mỗi sheet là một mục, giữ dòng tiêu đề cho từng nhóm dòng; trích dẫn ghi tên sheet và số dòng | Yêu cầu học viên 22/12/2026, ADR-0008 |
+| YC-TL-02.9 | PDF ảnh quét được nhận dạng chữ chạy cục bộ; nguồn ghi rõ "chữ nhận dạng", trang có độ tin cậy thấp được đánh dấu để người quản lý đối chiếu trước khi duyệt | Như trên |
+| YC-TL-02.10 | Văn bản pháp quy chỉ có bản quét: số hiệu, ngày hiệu lực phải được người kiểm tra ghi vào sổ trước khi duyệt; phần mềm không tự lấy từ chữ nhận dạng | NGUYEN_TAC 3.2, ADR-0008 |
 
 ### CN-TL-04 Tài liệu theo đơn vị
 | Mã | Yêu cầu | Nguồn |

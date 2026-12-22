@@ -1,6 +1,6 @@
 # 09. API giữa trợ lý và HIS
 
-Trạng thái: **đề xuất, chờ học viên duyệt**. Đã có: chọn đơn vị khi hỏi (`don_vi`), mỗi đơn vị một kho. Chưa có: khóa cho từng HIS, gửi kèm tình trạng hồ sơ, tách thành hai chương trình.
+Trạng thái: **đề xuất, chờ học viên duyệt** (bổ sung mục 6, 7 ngày 22/12/2026). Đã có: chọn đơn vị khi hỏi (`don_vi`), mỗi đơn vị một kho. Chưa có: khóa cho từng HIS, gửi kèm tình trạng hồ sơ, tách thành hai chương trình.
 
 ## 1. Cách ghép
 
@@ -113,3 +113,35 @@ Kho B dùng chung cho mọi HIS. Kho A tách riêng, không trộn trong một l
 | `/api/ask` ghi sự kiện vào CSDL Mini-HIS | Mini-HIS tự ghi khi nhận câu trả lời |
 | `assistant.js` gọi thẳng trợ lý | Gọi Mini-HIS, Mini-HIS gọi tiếp |
 | Trang `/tro-ly` nằm trong thư mục giao diện Mini-HIS | Chuyển sang trợ lý. Trang `/nguon` đã tách riêng |
+| `src/eval/online.py` đọc thẳng CSDL Mini-HIS (`minihis.db`) | Đọc file CSV mà Mini-HIS xuất ở `/thu-nghiem/xuat/…` (bổ sung 22/12/2026) |
+| `minihis/web.py` dùng `src.common.pii.scrub` cho yêu cầu hỗ trợ | Chiều Mini-HIS → trợ lý, không vi phạm YC-TH-01.1. Giữ nguyên, xem mục 7 (bổ sung 22/12/2026) |
+
+## 6. Thư mục sau khi tách (đề xuất 22/12/2026)
+
+Giữ hai thư mục gốc `src/` và `minihis/`, không đổi tên module để test và lệnh `make` cũ vẫn chạy.
+
+```
+src/                    Trợ lý RAG, cổng 8001. Không import minihis
+  api/main.py           API v1 (mục 2), /nguon, /tro-ly, /api/health
+  api/schemas.py        gói tin gửi và nhận; danh sách trường được phép, trường lạ trả 422
+  api/khoa.py           khóa → đơn vị (Kho A), kiểm tra X-API-Key
+  api/nguon.py, store.py
+  ingest/ retrieval/ generation/ eval/ common/   (giữ nguyên)
+app/                    giao diện của trợ lý: nguon.html, tro_ly.html, static/
+minihis/                Mini-HIS, cổng 8000
+  main.py               chương trình FastAPI riêng của Mini-HIS
+  ket_noi.py            đầu nối: gọi /api/v1/ask bằng khóa giữ ở máy chủ, dựng gói tin không danh tính
+  web.py study.py db.py rules.py seed.py   (giữ nguyên)
+  templates/ static/    assistant.js chuyển về đây, gọi Mini-HIS chứ không gọi thẳng trợ lý
+tests/                  test_tro_ly_*.py không import minihis; test_minihis_*.py chạy được khi trợ lý tắt
+```
+
+`make run` mở cả hai. `make run-tro-ly` và `make run-his` chạy riêng từng chương trình.
+
+## 7. Cần học viên chốt trước khi code
+
+| # | Câu hỏi | Đề xuất |
+|---|---|---|
+| 1 | Khóa API để ở đâu | `.env` (đã nằm trong `.gitignore`): mỗi đơn vị một biến `TRO_LY_KHOA_<DON_VI>`. `config.yaml` chỉ ghi địa chỉ trợ lý, không ghi khóa |
+| 2 | `/api/ask` cũ còn giữ không | Giữ đến hết đợt 1 để thử nghiệm khả dụng không gián đoạn, rồi bỏ |
+| 3 | Lọc thông tin cá nhân ở Mini-HIS | Dùng chung `src.common.pii` như hiện nay. Khi tách thành hai kho mã thì chép sang |

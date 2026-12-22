@@ -64,6 +64,10 @@ Cột "Tự động" ghi tên hàm trong `tests/`. "Chưa" nghĩa là chưa có 
 | TC-TH-02.1 | CN-TH-02 | L | Tắt trợ lý rồi khám, thu tiền | Mini-HIS chạy bình thường, nút trợ lý báo chưa kết nối | Chờ code |
 | TC-TH-02.2 | CN-TH-02 | L | Gói tin có trường ho_ten | Trợ lý từ chối 422 | Chờ code |
 | TC-TH-02.3 | CN-TH-02 | BT | Hồ sơ cần 6 chữ ký, đã có 5 | Trả lời 5/6 và nêu vai trò ký tiếp | Chờ code |
+| TC-TL-02.8 | CN-TL-02 | BT | Nhập file .xlsx hai sheet, hỏi một ô ở sheet thứ hai | Trả lời đúng, trích dẫn ghi tên sheet và dòng | Chờ code |
+| TC-TL-02.9 | CN-TL-02 | BT | Nhập PDF ảnh quét tiếng Việt có dấu | Đọc được, nguồn ghi "chữ nhận dạng", chờ duyệt | Chờ code |
+| TC-TL-02.10 | CN-TL-02 | L | Máy chưa cài công cụ nhận dạng chữ, hoặc trang quét mờ | Báo rõ lý do, không nạp trang đó | Chờ code |
+| TC-TL-02.11 | CN-TL-02 | Q | Văn bản pháp quy bản quét chưa có người kiểm tra | Không duyệt được | Chờ code |
 | TC-KY-01.1 | CN-KY-01 | BT | Nạp 5 ảnh đặt tên theo mã nhân viên, một tệp sai mã | Gắn 4, báo 1 tệp sai | Chờ code |
 | TC-KY-01.2 | CN-KY-01 | L | Một ảnh gắn cho hai người | Cảnh báo trùng | Chờ code |
 | TC-KY-01.3 | CN-KY-01 | B | Vai trò đại diện đơn vị không có ai sẵn sàng ký | Cảnh báo vai trò trống | Chờ code |
