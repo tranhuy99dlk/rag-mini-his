@@ -42,4 +42,4 @@ Tesseract nhẹ và không cạnh tranh RAM với Qwen 9B trên máy 24 GB, như
 2. [ ] Chọn khoảng 10 trang quét mẫu không có dữ liệu người bệnh, đo tỷ lệ lỗi ký tự trước khi bật cho Kho B.
 3. [x] Thêm `openpyxl` vào `pyproject.toml`, mục `ocr` vào `config.yaml`, cập nhật `ho-so/06_CAU_HINH.md` (22/12/2026).
 4. [x] Viết test TC-TL-02.8 đến 02.11. Fixture tự tạo; Tesseract được thay bằng bảng TSV giả. `test_real_tesseract_reads_vietnamese` chạy Tesseract thật, tự bỏ qua khi máy chưa cài.
-5. [ ] Cài Tesseract và gói tiếng Việt trên máy chạy thật, rồi chạy lại `make test` để test Tesseract thật không còn bị bỏ qua.
+5. [x] Cài Tesseract 5.5.6 và gói `vie` trên máy phát triển (22/12/2026); `test_real_tesseract_reads_vietnamese` đạt. Chưa đo tỷ lệ lỗi ký tự trên bản quét thật (việc 2).

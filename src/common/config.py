@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
-import json
 import os
 from pathlib import Path
 
@@ -32,7 +30,3 @@ def load_config(mode: str | None = None, **over) -> dict:
     if mode not in modes:
         raise SystemExit(f"mode '{mode}' không có trong config.yaml. Chọn một trong: {', '.join(modes)}")
     return deep_merge(deep_merge(cfg, modes[mode]), over) | {"mode": mode}
-
-
-def config_hash(cfg: dict) -> str:
-    return hashlib.sha256(json.dumps(cfg, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:12]

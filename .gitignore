@@ -18,3 +18,4 @@ data/nguon/
 data/processed/cache/
 data/registry/*.kiem
 data/registry/*.tmp
+.vscode/
