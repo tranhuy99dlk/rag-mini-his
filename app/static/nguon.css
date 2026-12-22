@@ -1,0 +1,8 @@
+.ng-top{background:var(--nav);color:#fff;display:flex;gap:6px 18px;align-items:center;flex-wrap:wrap;padding:10px 24px}.ng-top strong{margin-right:12px}.ng-top a{color:#e4efec;text-decoration:none;padding:5px 10px;border-radius:var(--r)}.ng-top a:hover{background:var(--nav2)}.ng-top a.on{background:#fff;color:var(--nav);font-weight:600}
+main.ng{margin:0 auto;max-width:1320px;padding-bottom:48px}.ng-loc{margin:0}.ng-tim{align-items:flex-end}.ng-tim h2{margin-bottom:6px}
+.ng-ap{position:sticky;top:0;z-index:5;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--warnbg);color:var(--warn);border-radius:var(--r);padding:10px 16px;margin:0 0 14px}.ng-ap[hidden]{display:none}
+.ng table td{vertical-align:top}.ng td .muted{font-size:13px}.ng .ten{min-width:230px;max-width:380px;overflow-wrap:anywhere}.ng .ngay{white-space:nowrap;font-variant-numeric:tabular-nums}.ng .qh{min-width:150px;font-size:14px}
+.ng .tt{white-space:nowrap;font-size:13.5px;font-weight:600;color:var(--muted)}.tt.dang_hieu_luc{color:var(--ok)}.tt.sap_het_han,.tt.cho_duyet,.tt.thieu_ngay,.tt.chua_hieu_luc{color:var(--warn)}.tt.het_hieu_luc,.tt.loi{color:var(--err)}
+.ng .acts{flex-wrap:wrap}.ng tr.mo td{color:var(--muted)}.ng .ghi{color:var(--warn);font-size:13px}.ng .thieu{color:var(--warn)}
+#kq{margin-top:12px}#kq details{margin-top:6px}#kq ul{margin:6px 0;padding-left:20px}#xem-d section{border-top:1px solid var(--line);padding:10px 0}#xem-d pre{white-space:pre-wrap;font:inherit;margin:4px 0;overflow-wrap:anywhere}#xem-d mark{background:var(--warnbg);color:var(--warn)}
+dialog label textarea{width:100%}#sua-o label{min-width:0}#sua-o input,#sua-o select,#sua-o textarea{width:100%}#d-sua{max-width:860px}

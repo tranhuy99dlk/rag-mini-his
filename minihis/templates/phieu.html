@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block body %}<section class="paper"><p class="stamp">MẪU MÔ PHỎNG, KHÔNG CÓ GIÁ TRỊ PHÁP LÝ</p>
+{% if kind=='dk' %}<h2>Phiếu đăng ký khám</h2><p class="big">Số {{ e.queue_no }}</p><p>{{ e.room }}</p><p>{{ e.full_name }} ({{ e.pcode }}), sinh {{ e.dob|vn }}</p><p>Đối tượng: {{ OBJ[e.object_type] }}. Ngày khám: {{ e.visit_date|vn }}</p>
+{% elif kind=='nghi_bhxh' and sick %}<h2>Giấy chứng nhận nghỉ việc hưởng BHXH</h2><p>Họ và tên: {{ e.full_name }}, sinh {{ e.dob|vn }}</p><p>Đơn vị làm việc: {{ sick.workplace }}</p><p>Chẩn đoán: {% for d in dx %}{{ d.icd_code }} {{ d.name_vi }}{{ '; ' if not loop.last }}{% endfor %}</p><p>Số ngày nghỉ: {{ sick.days }} (từ {{ sick.from_date|vn }} đến hết {{ end|vn }})</p>
+{% elif ref %}<h2>Giấy chuyển viện</h2><p>Họ và tên: {{ e.full_name }}, sinh {{ e.dob|vn }}</p><p>Chuyển đến: {{ ref.to_facility }}</p><p>Lý do: {{ ref.reason }}</p>{% else %}<p>Chưa lưu giấy này.</p>{% endif %}</section>
+<div class="actions"><a class="btn" href="{{ '/his/tiep-don' if kind=='dk' else '/his/kham/' ~ e.id ~ '/giay-to' }}">Quay lại</a></div>{% endblock %}

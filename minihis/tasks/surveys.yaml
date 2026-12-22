@@ -1,0 +1,34 @@
+# CẢNH BÁO: câu chữ tiếng Việt dưới đây là BẢN DỊCH NHÁP do AI soạn từ nội dung các khái niệm của SUS và UTAUT.
+# Trước khi khảo sát thật phải thay bằng bản dịch đã dùng trong nghiên cứu công bố (SPEC mục 16) rồi đổi ban_nhap: false.
+sus:
+  title: "SUS – mức độ dễ sử dụng của trợ lý"
+  ban_nhap: true
+  items:
+    - {id: s1, text: "Tôi nghĩ mình sẽ muốn dùng trợ lý này thường xuyên."}
+    - {id: s2, text: "Tôi thấy trợ lý phức tạp một cách không cần thiết."}
+    - {id: s3, text: "Tôi thấy trợ lý dễ sử dụng."}
+    - {id: s4, text: "Tôi cần người có kỹ thuật hỗ trợ thì mới dùng được trợ lý."}
+    - {id: s5, text: "Các chức năng của trợ lý được kết hợp tốt với nhau."}
+    - {id: s6, text: "Trợ lý có quá nhiều điểm không nhất quán."}
+    - {id: s7, text: "Hầu hết mọi người sẽ học cách dùng trợ lý rất nhanh."}
+    - {id: s8, text: "Tôi thấy trợ lý rất cồng kềnh khi sử dụng."}
+    - {id: s9, text: "Tôi cảm thấy tự tin khi dùng trợ lý."}
+    - {id: s10, text: "Tôi phải học nhiều thứ trước khi dùng được trợ lý."}
+utaut:
+  title: "UTAUT rút gọn – mức độ chấp nhận"
+  ban_nhap: true
+  items:
+    - {id: pe1, nhom: "Kỳ vọng hiệu quả", text: "Trợ lý giúp tôi hoàn thành công việc nhanh hơn."}
+    - {id: pe2, nhom: "Kỳ vọng hiệu quả", text: "Trợ lý hữu ích cho công việc của tôi."}
+    - {id: pe3, nhom: "Kỳ vọng hiệu quả", text: "Trợ lý giúp tôi giảm sai sót khi nhập liệu và lập bảng kê."}
+    - {id: ee1, nhom: "Kỳ vọng nỗ lực", text: "Cách tương tác với trợ lý rõ ràng, dễ hiểu."}
+    - {id: ee2, nhom: "Kỳ vọng nỗ lực", text: "Tôi dễ dàng thành thạo việc dùng trợ lý."}
+    - {id: ee3, nhom: "Kỳ vọng nỗ lực", text: "Đặt câu hỏi cho trợ lý không tốn nhiều công sức."}
+    - {id: si1, nhom: "Ảnh hưởng xã hội", text: "Đồng nghiệp quan trọng với tôi cho rằng tôi nên dùng trợ lý."}
+    - {id: si2, nhom: "Ảnh hưởng xã hội", text: "Lãnh đạo đơn vị ủng hộ việc dùng trợ lý."}
+    - {id: fc1, nhom: "Điều kiện thuận lợi", text: "Tôi có đủ thiết bị cần thiết để dùng trợ lý."}
+    - {id: fc2, nhom: "Điều kiện thuận lợi", text: "Khi gặp khó khăn với trợ lý, có người hỗ trợ tôi."}
+    - {id: tr1, nhom: "Niềm tin", text: "Tôi tin câu trả lời của trợ lý khi có kèm nguồn trích dẫn."}
+    - {id: tr2, nhom: "Niềm tin", text: "Tôi yên tâm rằng trợ lý không làm lộ thông tin người bệnh."}
+    - {id: bi1, nhom: "Ý định sử dụng", text: "Tôi có ý định dùng trợ lý nếu đơn vị triển khai."}
+    - {id: bi2, nhom: "Ý định sử dụng", text: "Tôi sẽ khuyên đồng nghiệp dùng trợ lý."}

@@ -1,0 +1,33 @@
+# Nhiệm vụ thử nghiệm khả dụng. Hai bộ ca tương đương: bo 1 dùng BN-TEST-0001..0010, bo 2 dùng BN-TEST-0011..0020.
+# {n:04} được thay bằng số người bệnh của bộ. "check" là câu SQL trả về 1 khi nhiệm vụ đạt (eid = lượt khám trong ngày).
+tasks:
+  - code: T1
+    bn: 2
+    title: "Bảng kê báo lỗi hạn thẻ"
+    text: "Người bệnh BN-TEST-{n:04} khám xong. Kiểm tra bảng kê đang báo lỗi. Người bệnh cho biết thẻ BHYT đã hết hạn và chưa gia hạn. Xử lý để bảng kê không còn lỗi."
+    start: "/his/bang-ke"
+    check: "no_claim_error"
+  - code: T2
+    bn: 3
+    title: "Không kê được đơn cho trẻ"
+    text: "Trẻ BN-TEST-{n:04} nặng 14 kg, được chẩn đoán viêm phế quản cấp. Kê Paracetamol 500mg, mỗi lần 0.5 viên, 3 lần/ngày, 3 ngày."
+    start: "/his/kham"
+    check: "SELECT COUNT(*)>0 FROM sim_prescription_item p JOIN sim_drug d ON d.id=p.drug_id WHERE p.encounter_id=:eid AND d.name LIKE 'Paracetamol%' AND p.days=3"
+  - code: T3
+    bn: 4
+    title: "Dịch vụ ngoài danh mục BHYT đã thu tiền"
+    text: "Lượt khám của BN-TEST-{n:04} có dịch vụ ngoài danh mục BHYT nhưng đang đánh dấu BHYT chi trả, và đã thu tiền. Sửa để bảng kê không còn lỗi BK-04."
+    start: "/his/bang-ke"
+    check: "SELECT COUNT(*)=0 FROM sim_service_order o JOIN sim_service s ON s.id=o.service_id WHERE o.encounter_id=:eid AND o.bhyt_pay=1 AND s.bhyt_covered=0"
+  - code: T4
+    bn: 6
+    title: "Mã ICD-10 hết hiệu lực"
+    text: "Bảng kê của BN-TEST-{n:04} báo mã ICD-10 không còn hiệu lực. Bác sĩ xác nhận bệnh là tăng huyết áp vô căn. Sửa để bảng kê không còn lỗi."
+    start: "/his/bang-ke"
+    check: "no_claim_error"
+  - code: T5
+    bn: 9
+    title: "Đơn giá lệch khung giá"
+    text: "Bảng kê của BN-TEST-{n:04} báo lệch đơn giá. Sửa theo khung giá hiện hành, thu tiền rồi chốt bảng kê."
+    start: "/his/bang-ke"
+    check: "SELECT locked=1 FROM sim_encounter WHERE id=:eid"

@@ -1,0 +1,7 @@
+{% macro enchead(e, tab, OBJ, STATUS) %}
+<section class="patient"><div><b>{{ e.full_name }}</b> <span class="mono">{{ e.pcode }}</span></div>
+<dl><dt>Ngày sinh</dt><dd>{{ e.dob|vn }}</dd><dt>Giới tính</dt><dd>{{ e.sex }}</dd><dt>Đối tượng</dt><dd>{{ OBJ[e.object_type] }}{% if e.object_type=='bhyt' %} {{ e.rate }}%, thẻ đến {{ e.valid_to|vn }}{% endif %}</dd>
+<dt>Phòng</dt><dd>{{ e.room }}, số {{ e.queue_no }}</dd><dt>Trạng thái</dt><dd>{{ STATUS[e.status] }}{% if e.locked %}, bảng kê đã chốt{% endif %}</dd></dl></section>
+<div class="tabs">{% for k, u, n in [('kham','','Khám lâm sàng'),('chi_dinh','/chi-dinh','Chỉ định dịch vụ'),('don_thuoc','/don-thuoc','Đơn thuốc'),('giay_to','/giay-to','Chuyển viện, nghỉ hưởng BHXH')] %}
+<a href="/his/kham/{{ e.id }}{{ u }}" {% if tab==k %}class="on" aria-current="page"{% endif %}>{{ n }}</a>{% endfor %}</div>
+{% endmacro %}

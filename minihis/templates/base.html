@@ -1,0 +1,17 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ crumb or 'Mini-HIS' }} · Mini-HIS</title><link rel="stylesheet" href="/static/style.css"></head>
+<body>
+<div class="simbar">HIS mô phỏng phục vụ nghiên cứu – không dùng cho khám chữa bệnh – dữ liệu giả lập</div>
+{% if task %}{% set t = task.split('|') %}<div class="taskbar"><span>Đang làm nhiệm vụ <b>{{ t[1] }}</b> ({{ 'có' if t[2]=='co_tro_ly' else 'không có' }} trợ lý)</span>
+<form method="post" action="/thu-nghiem/ket-thuc"><button name="result" value="xong">Tôi đã làm xong</button><button name="result" value="bo" class="ghost">Bỏ qua nhiệm vụ</button></form></div>{% endif %}
+<div class="shell">
+<nav aria-label="Menu chính"><a class="brand" href="/his/tiep-don">Mini-HIS</a>
+{% for g, items in menu %}<p>{{ g }}</p>{% for url, name, code in items %}<a href="{{ url }}" {% if path==url or (code=='SIM-KB-01' and path.startswith('/his/kham')) %}class="on" aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}{% endfor %}
+<p>Nghiên cứu</p><a href="/tro-ly">Trợ lý tri thức</a><a href="/nguon">Nguồn tài liệu</a><a href="/thu-nghiem">Thử nghiệm</a></nav>
+<main><header><div class="crumb">{{ crumb }}</div>
+<form method="post" action="/his/nguoi-dung" class="who"><input type="hidden" name="back" value="{{ path }}"><label for="user_id">Người dùng</label>
+<select id="user_id" name="user_id" onchange="this.form.submit()">{% for u in users %}<option value="{{ u.id }}" {{ 'selected' if u.id==user.id }}>{{ u.display_name }} · {{ ROLE[u.role] }}</option>{% endfor %}</select></form></header>
+{% if err %}<div class="msg err" role="alert">{{ err }}</div>{% endif %}{% if ok %}<div class="msg ok" role="status">{{ ok }}</div>{% endif %}
+{% block body %}{% endblock %}</main></div>
+{% if screen and not (task and task.endswith('khong_tro_ly')) %}<div id="kb-assistant" data-screen-code="{{ screen }}"></div><script src="/static/assistant.js" defer></script>{% endif %}
+</body></html>

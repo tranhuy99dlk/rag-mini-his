@@ -1,0 +1,35 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nguồn tài liệu · Trợ lý tri thức AI</title><link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/nguon.css"></head>
+<body>
+<div class="ng-top"><strong>Trợ lý tri thức AI</strong><a href="/nguon" class="on" aria-current="page">Nguồn tài liệu</a><a id="l-hoi" href="/tro-ly">Hỏi trợ lý</a><a href="/his/tiep-don">Mini-HIS</a></div>
+<main class="ng">
+<header><div class="crumb">Nguồn tài liệu</div>
+<div class="row ng-loc"><label>Tài liệu của<select id="don-vi"></select></label><label>Xem hiệu lực tại ngày<input type="date" id="ngay"></label></div></header>
+<div id="tb" role="status" aria-live="polite"></div>
+<div id="ap" class="ng-ap" hidden><span>Có thay đổi trợ lý chưa đọc.</span><button class="primary" id="b-ap">Áp dụng vào trợ lý</button></div>
+
+<section class="card" id="nhap"><h2>Nhập tài liệu</h2>
+<p class="muted">Chọn cả thư mục, gồm thư mục con. Đọc được Word (.docx), PDF có chữ, .md, .txt. File ở lại trên máy này.</p>
+<div class="actions"><button class="primary" id="b-tm">Chọn thư mục</button><button id="b-f">Chọn từng file</button>
+<button class="ghost" id="b-an">Tên cần ẩn</button></div>
+<input type="file" id="f-tm" webkitdirectory multiple hidden><input type="file" id="f-f" multiple accept=".docx,.pdf,.md,.txt" hidden>
+<div id="kq"></div></section>
+
+<section class="card" id="cho" hidden><h2 id="cho-h"></h2>
+<p class="muted">Thông tin do phần mềm đọc từ file, có thể sai. Trợ lý chỉ dùng tài liệu sau khi bạn duyệt.</p>
+<div class="row"><label>Người duyệt<input id="nguoi" autocomplete="name" maxlength="80"></label><label>Hiệu lực từ, cho mục còn trống<input type="date" id="h-tu"></label>
+<label>Hết hiệu lực, cho mục còn trống<input type="date" id="h-den"></label><button class="primary" id="b-duyet">Duyệt mục đã chọn</button></div>
+<div class="scroll"><table id="t-cho"></table></div></section>
+
+<section class="card"><div class="row ng-tim"><h2 class="grow">Sổ nguồn</h2><label>Tìm<input type="search" id="tim" placeholder="Số hiệu hoặc tên"></label>
+<label>Tình trạng<select id="loc"><option value="">Tất cả</option></select></label></div>
+<div class="scroll"><table id="t"></table></div></section>
+</main>
+
+<dialog id="d-sua"><form id="f-sua" method="dialog"><h2 id="sua-h"></h2><p class="muted" id="sua-goc"></p><div class="grid" id="sua-o"></div>
+<div id="sua-loi" class="msg err" hidden role="alert"></div>
+<div class="actions"><button type="submit" class="primary" value="duyet" id="b-luu-duyet">Lưu và duyệt</button><button type="submit" value="luu" id="b-luu">Lưu</button><button type="button" class="ghost" data-dong>Đóng</button></div></form></dialog>
+<dialog id="d-xem"><h2 id="xem-h"></h2><p class="muted" id="xem-p"></p><div id="xem-d"></div><div class="actions"><button type="button" data-dong>Đóng</button></div></dialog>
+<dialog id="d-an"><h2>Tên cần ẩn trong câu trả lời</h2><p class="muted">Mỗi dòng một tên. Mặc định thay bằng "Bệnh viện"; muốn thay chữ khác thì ghi: tên =&gt; chữ thay. File gốc không bị sửa.</p>
+<label>Danh sách<textarea id="an-nd" rows="6"></textarea></label><div class="actions"><button type="button" class="primary" id="b-an-luu">Lưu</button><button type="button" class="ghost" data-dong>Đóng</button></div></dialog>
+<script src="/static/nguon.js" defer></script></body></html>

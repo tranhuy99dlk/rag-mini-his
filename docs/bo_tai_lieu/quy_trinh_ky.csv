@@ -1,0 +1,46 @@
+﻿ma_phieu,ten_phieu,ap_dung,bat_buoc_khi,buoc,nguoi_ky,viec,nguon,trang_thai,mini_his,ghi_chu
+NT-01,Phiếu khám bệnh ngoại trú,ngoai_tru,Mọi lượt khám,1,bac_si,Ký khi kết thúc khám,"QT.18 mục 6.1.7, 6.2",ro,co,
+NT-02,"Phiếu chỉ định cận lâm sàng, thủ thuật",ngoai_tru,Có chỉ định,1,bac_si,"Ký ngay khi ra y lệnh, trước khi thực hiện","QT.15 mục 6.1.2, 6.2",ro,co,
+NT-03,Phiếu kết quả xét nghiệm,ngoai_tru,Có chỉ định xét nghiệm,1,duyet_ket_qua,Ký duyệt kết quả,"QT.22 mục 6.1.4, 6.3",ro,co,Bác sĩ cận lâm sàng hoặc kỹ thuật viên được giao quyền duyệt
+NT-04,"Phiếu kết quả chẩn đoán hình ảnh, thăm dò chức năng",ngoai_tru,Có chỉ định loại này,1,bac_si_cls,Ký kết luận,QT.22 mục 6.3,ro,co,
+NT-05,Đơn thuốc,ngoai_tru,Có kê đơn,1,bac_si,Ký khi kết thúc khám; ký xong mới phát hành và cấp phát,"QT.15 mục 6.2, QT.27",ro,co,
+NT-06,Phiếu cập nhật sau ký,ngoai_tru,Có nội dung phát sinh sau khi đã ký phiếu khám,1,bac_si,"Ký riêng, không ghi đè phiếu cũ",QT.18 mục 6.1.7,ro,co,
+NT-07,Bệnh án ngoại trú (vỏ bệnh án và tổng kết),ngoai_tru,Người bệnh có lập bệnh án điều trị ngoại trú,1,bac_si,Ký tổng kết,QT.25 mục 6.3; QT.28 mục 6.4,ro,co,
+NT-07,Bệnh án ngoại trú (vỏ bệnh án và tổng kết),ngoai_tru,Người bệnh có lập bệnh án điều trị ngoại trú,2,truong_khoa,Ký duyệt,QT.25 mục 6.3; QT.28 mục 6.4,ro,co,
+NT-08,Giấy chứng nhận nghỉ việc hưởng BHXH,ngoai_tru,Có cấp giấy,1,bac_si,Người hành nghề ký,QT.27 mục 6.1.1,ro,co,Người đại diện đơn vị theo bảng phân công BM.11
+NT-08,Giấy chứng nhận nghỉ việc hưởng BHXH,ngoai_tru,Có cấp giấy,2,dai_dien_don_vi,Đại diện đơn vị ký,QT.27 mục 6.1.1,ro,co,Người đại diện đơn vị theo bảng phân công BM.11
+NT-09,"Giấy chuyển cơ sở khám bệnh, chữa bệnh",ngoai_tru,Xử trí chuyển viện,1,bac_si,Người hành nghề ký,"QT.27, đặc điểm từng loại giấy",ro,co,
+NT-09,"Giấy chuyển cơ sở khám bệnh, chữa bệnh",ngoai_tru,Xử trí chuyển viện,2,lanh_dao,Lãnh đạo hoặc trực lãnh đạo ký,"QT.27, đặc điểm từng loại giấy",ro,co,
+NT-10,Giấy hẹn khám lại,ngoai_tru,Có hẹn khám lại,1,bac_si,Bác sĩ thực hiện ký,Học viên chốt ngày 22/12/2026,ro,co,Quy trình mẫu chỉ ghi 'mẫu hiện hành'
+NT-10,Giấy hẹn khám lại,ngoai_tru,Có hẹn khám lại,2,giam_doc,Giám đốc Bệnh viện ký,Học viên chốt ngày 22/12/2026,ro,co,Quy trình mẫu chỉ ghi 'mẫu hiện hành'
+NT-11,"Phiếu chăm sóc, thực hiện y lệnh ngoại trú",ngoai_tru,Có chăm sóc hoặc thực hiện y lệnh tại phòng khám,1,dieu_duong,"Ký ngay khi xong, trước khi hết ca",QT.19 mục 6.2,ro,khong,Mini-HIS chưa có vai trò điều dưỡng
+NT-12,Giấy cam đoan thủ thuật,ngoai_tru,Có thủ thuật cần cam đoan,1,nguoi_benh,"Ký hoặc điểm chỉ, trước khi làm",QT.19 mục 6.3; QT.23 mục 6.0.4,ro,khong,
+NV-01,"Tờ điều trị, phiếu y lệnh",noi_tru,Mỗi lần ra y lệnh,1,bac_si,Ký ngay khi ra y lệnh,QT.16 mục 6.2; QT.28 mục 6.4,ro,khong,
+NV-02,"Phiếu chăm sóc, phiếu theo dõi",noi_tru,Mỗi ca,1,dieu_duong,Ký trước khi hết ca; kỹ thuật nguy cơ cao ký ngay sau khi làm,QT.20 mục 6.2,ro,khong,
+NV-03,Vỏ bệnh án và tổng kết bệnh án,noi_tru,Người bệnh ra viện,1,bac_si,Ký tổng kết,QT.25 mục 6.4; QT.28 mục 6.4,ro,khong,
+NV-03,Vỏ bệnh án và tổng kết bệnh án,noi_tru,Người bệnh ra viện,2,truong_khoa,Ký duyệt tổng thể,QT.25 mục 6.4; QT.28 mục 6.4,ro,khong,
+NV-04,Giấy ra viện,noi_tru,Người bệnh ra viện,1,bac_si,Người hành nghề ký,QT.27 mục 6.3; QT.28 mục 6.4,ro,khong,
+NV-04,Giấy ra viện,noi_tru,Người bệnh ra viện,2,truong_khoa,Ký đại diện đơn vị theo phân công,QT.27 mục 6.3; QT.28 mục 6.4,ro,khong,
+NV-05,Tóm tắt hồ sơ bệnh án,noi_tru,Ra viện hoặc có đề nghị,1,bac_si,Bác sĩ thực hiện ký,Học viên chốt ngày 22/12/2026,ro,khong,Quy trình mẫu: Trưởng khoa hoặc Trưởng phòng KHTH ký bước 2
+NV-05,Tóm tắt hồ sơ bệnh án,noi_tru,Ra viện hoặc có đề nghị,2,giam_doc,Giám đốc Bệnh viện ký,Học viên chốt ngày 22/12/2026,ro,khong,Quy trình mẫu: Trưởng khoa hoặc Trưởng phòng KHTH ký bước 2
+NV-06,Biên bản hội chẩn,noi_tru,Có hội chẩn,1,bac_si,Bác sĩ thực hiện ký,Học viên chốt ngày 22/12/2026,ro,khong,"Quy trình mẫu: từng thành viên ký, chủ tọa ký sau cùng"
+NV-06,Biên bản hội chẩn,noi_tru,Có hội chẩn,2,giam_doc,Giám đốc Bệnh viện ký,Học viên chốt ngày 22/12/2026,ro,khong,"Quy trình mẫu: từng thành viên ký, chủ tọa ký sau cùng"
+NV-07,Phiếu thông qua phẫu thuật,noi_tru,Phẫu thuật có chuẩn bị,1,bac_si,Bác sĩ điều trị lập và ký,QT.23 lưu đồ trước mổ,ro,khong,Cấp cứu không áp dụng phiếu này
+NV-07,Phiếu thông qua phẫu thuật,noi_tru,Phẫu thuật có chuẩn bị,2,bac_si_gmhs,Ký xác nhận đủ điều kiện gây mê,QT.23 lưu đồ trước mổ,ro,khong,Cấp cứu không áp dụng phiếu này
+NV-07,Phiếu thông qua phẫu thuật,noi_tru,Phẫu thuật có chuẩn bị,3,lanh_dao,Lãnh đạo Bệnh viện duyệt,QT.23 lưu đồ trước mổ,ro,khong,Cấp cứu không áp dụng phiếu này
+NV-08,Phiếu khám tiền mê,noi_tru,Trước phẫu thuật,1,bac_si_gmhs,Ký,QT.23 lưu đồ trước mổ,ro,khong,
+NV-09,Bảng kiểm chuẩn bị và bàn giao trước phẫu thuật,noi_tru,Trước phẫu thuật,1,dieu_duong,Bên giao: khoa lâm sàng,QT.23 lưu đồ trước mổ,ro,khong,
+NV-09,Bảng kiểm chuẩn bị và bàn giao trước phẫu thuật,noi_tru,Trước phẫu thuật,2,dieu_duong_gmhs,Bên nhận: khoa phẫu thuật,QT.23 lưu đồ trước mổ,ro,khong,
+NV-10,"Phiếu tường trình phẫu thuật, thủ thuật",noi_tru,"Sau phẫu thuật, thủ thuật",1,bac_si,Bác sĩ thực hiện ký,Học viên chốt ngày 22/12/2026,ro,khong,"Quy trình mẫu: phẫu thuật viên chính ký, có chỗ thêm Trưởng khoa"
+NV-10,"Phiếu tường trình phẫu thuật, thủ thuật",noi_tru,"Sau phẫu thuật, thủ thuật",2,giam_doc,Giám đốc Bệnh viện ký,Học viên chốt ngày 22/12/2026,ro,khong,"Quy trình mẫu: phẫu thuật viên chính ký, có chỗ thêm Trưởng khoa"
+NV-11,Phiếu gây mê hồi sức,noi_tru,Có gây mê,1,bac_si_gmhs,Ký,QT.23 lưu đồ trong mổ,ro,khong,
+NV-12,Phiếu bàn giao người bệnh sau phẫu thuật,noi_tru,Chuyển về khoa sau mổ,1,dieu_duong_gmhs,Bên giao,QT.23 lưu đồ sau mổ,ro,khong,
+NV-12,Phiếu bàn giao người bệnh sau phẫu thuật,noi_tru,Chuyển về khoa sau mổ,2,dieu_duong,Bên nhận: khoa lâm sàng,QT.23 lưu đồ sau mổ,ro,khong,
+NV-13,Phiếu tổng kết giai đoạn điều trị (chuyển khoa),noi_tru,Chuyển khoa,1,bac_si,Bác sĩ khoa chuyển đi ký,QT.26 lưu đồ,ro,khong,
+NV-13,Phiếu tổng kết giai đoạn điều trị (chuyển khoa),noi_tru,Chuyển khoa,2,bac_si_khoa_den,Bác sĩ khoa đến ký tiếp nhận,QT.26 lưu đồ,ro,khong,
+NV-14,"Phiếu bàn giao chuyển khoa, phần bác sĩ",noi_tru,Chuyển khoa,1,bac_si,Khoa chuyển đi,QT.26 lưu đồ,ro,khong,
+NV-14,"Phiếu bàn giao chuyển khoa, phần bác sĩ",noi_tru,Chuyển khoa,2,bac_si_khoa_den,Khoa đến,QT.26 lưu đồ,ro,khong,
+NV-15,"Phiếu bàn giao chuyển khoa, phần điều dưỡng",noi_tru,Chuyển khoa,1,dieu_duong,Khoa chuyển đi,QT.26 lưu đồ,ro,khong,
+NV-15,"Phiếu bàn giao chuyển khoa, phần điều dưỡng",noi_tru,Chuyển khoa,2,dieu_duong_khoa_den,Khoa đến,QT.26 lưu đồ,ro,khong,
+NV-16,Giấy chứng nhận thương tích,noi_tru,Có đề nghị,1,bac_si,Bác sĩ thực hiện ký,Học viên chốt ngày 22/12/2026,ro,khong,Quy trình mẫu: có chỗ ghi Trưởng phòng KHTH
+NV-16,Giấy chứng nhận thương tích,noi_tru,Có đề nghị,2,giam_doc,Giám đốc Bệnh viện ký,Học viên chốt ngày 22/12/2026,ro,khong,Quy trình mẫu: có chỗ ghi Trưởng phòng KHTH

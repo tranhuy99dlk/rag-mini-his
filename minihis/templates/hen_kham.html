@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block body %}
+<section class="card"><h2>Đặt hẹn</h2><form class="row"><label>Tìm khách hàng theo mã hoặc họ tên<input name="q" value="{{ q }}"></label><button>Tìm kiếm</button></form>
+{% if found %}<form method="post" class="grid"><label>Khách hàng<select name="patient_id">{% for r in found %}<option value="{{ r.id }}">{{ r.code }} · {{ r.full_name }}</option>{% endfor %}</select></label>
+<label>Ngày hẹn<input type="date" name="appt_date" value="{{ today }}" required></label><label>Phòng khám<select name="room_id">{% for r in rooms %}<option value="{{ r.id }}">{{ r.name }}</option>{% endfor %}</select></label><label>Ghi chú<input name="note"></label><div class="actions"><button class="primary">Đặt hẹn</button></div></form>
+{% elif q %}<p class="muted">Không tìm thấy. Khách hàng mới cần được tạo ở màn hình Đăng ký khám trước.</p>{% endif %}</section>
+<section class="card"><h2>Danh sách hẹn</h2><div class="scroll"><table><tr><th>Ngày hẹn</th><th>Mã</th><th>Họ và tên</th><th>Phòng khám</th><th>Ghi chú</th><th>Trạng thái</th><th></th></tr>
+{% for r in rows %}<tr><td>{{ r.appt_date|vn }}</td><td class="mono">{{ r.pcode }}</td><td>{{ r.full_name }}</td><td>{{ r.room }}</td><td>{{ r.note }}</td><td>{{ {'da_hen':'Đã hẹn','da_den':'Đã đến','da_huy':'Đã hủy'}[r.status] }}</td>
+<td class="acts">{% if r.status=='da_hen' %}<a class="btn small" href="/his/dang-ky?pid={{ r.patient_id }}&appt={{ r.id }}">Tiếp nhận</a><form method="post" action="/his/hen-kham/{{ r.id }}/huy"><button class="small ghost">Hủy hẹn</button></form>{% endif %}</td></tr>{% endfor %}</table></div></section>{% endblock %}

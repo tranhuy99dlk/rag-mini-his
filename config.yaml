@@ -1,0 +1,49 @@
+# TOÀN BỘ CẤU HÌNH NẰM Ở FILE NÀY. Sửa xong chạy lại `make run` (đổi cách cắt đoạn thì `make build` trước).
+version: "0.4.0"
+
+mode: demo                      # demo = chạy thử, không cần model | real = dùng Ollama. Đổi nhanh: make run MODE=real
+modes:
+  demo:                         # chỉ để thử luồng, KHÔNG lấy số liệu làm kết quả đề án
+    retrieval:
+      dense: {provider: lsa, model: lsa-256}
+      rerank: {provider: lexical, model: lexical-idf}
+      threshold: {A: 0.45, B: 0.45}
+    generation: {provider: extractive, model: extractive}
+  real:                         # cấu hình chính thức
+    retrieval:
+      dense: {provider: ollama, model: bge-m3}            # hoặc sentence_transformers + AITeamVN/Vietnamese_Embedding
+      rerank: {provider: cross_encoder, model: BAAI/bge-reranker-v2-m3}
+      threshold: {A: null, B: null}                       # điền số từ `make calibrate MODE=real`; còn null thì không chạy
+    generation: {provider: ollama, model: "qwen3.5:9b"}   # đổi LLM tại đây, ví dụ gemma4:e4b
+
+don_vi: {sim: "Mini-HIS (mẫu)", bv: "Bệnh viện"}   # mỗi đơn vị một bộ tài liệu riêng; văn bản pháp quy dùng chung
+kb_profile: sim                 # đơn vị mặc định
+text: {segmenter: pyvi}
+
+chunking: {policy: merge, min_words: 300, max_words: 500}   # kho A. per_qt = mỗi quy trình một đoạn (ADR-0003)
+chunking_don_vi: {min_words: 150, max_words: 350}            # tài liệu đơn vị nhập từ web: đoạn ngắn để trích đúng mục (ADR-0007)
+legal_chunking: {min_words: 60, max_words: 350}             # kho B
+
+retrieval:                      # tắt bước nào thì đặt enabled: false
+  bm25: {enabled: true, top_k: 30, k1: 1.2, b: 0.75}
+  dense: {enabled: true, top_k: 30, batch: 16}
+  fusion: {k: 60, weight_bm25: 1.0, weight_dense: 1.0}
+  temporal_filter: {enabled: true}                          # lọc văn bản hết hiệu lực, không nên tắt
+  rerank: {enabled: true, candidates: 20, top_k: 5}
+  linked_hop: {enabled: true}                               # câu lai: đi theo dòng "Căn cứ" của quy trình
+  gap_margin: 0.1
+  quota_ab: 3
+context_boost: {enabled: false, factor: 1.2}
+
+generation:
+  base_url: http://127.0.0.1:11434
+  think: false
+  temperature: 0.1
+  seed: 42
+  num_ctx: 8192
+  num_predict: 900
+  timeout_s: 180
+  citation_retry: 1
+
+guardrails: {check_numbers: true, check_doc_refs: true, require_verified_registry: false}  # true khi chạy tập test
+logging: {retention_days: 90}

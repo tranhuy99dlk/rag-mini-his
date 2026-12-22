@@ -1,0 +1,148 @@
+{
+ "kb_version": "Asim-B-abad1c9c3f",
+ "ngay_tao": "2026-12-22",
+ "profile": "sim",
+ "ma_so_nguon": "67b0f9018fef8e0d",
+ "chunking": {
+  "policy": "merge",
+  "min_words": 300,
+  "max_words": 500
+ },
+ "legal_chunking": {
+  "min_words": 60,
+  "max_words": 350
+ },
+ "nguon": [
+  {
+   "id": "03eb9c441b",
+   "kho": "B",
+   "so_van_ban": "26/2025/TT-BYT",
+   "file": "data/raw/kho_b/26_2025_TT-BYT_643684.docx",
+   "chunks": 53,
+   "trang_thai": "con_hieu_luc",
+   "da_kiem_tra": false
+  },
+  {
+   "id": "ee8bea2554",
+   "kho": "B",
+   "so_van_ban": "25/2025/TT-BYT",
+   "file": "data/raw/kho_b/25_2025_TT-BYT_639240.docx",
+   "chunks": 115,
+   "trang_thai": "con_hieu_luc",
+   "da_kiem_tra": false
+  },
+  {
+   "id": "87835e92cd",
+   "kho": "B",
+   "so_van_ban": "130/QĐ-BYT",
+   "file": "data/raw/kho_b/Bang chi tiêu 4750.pdf",
+   "chunks": 394,
+   "trang_thai": "het_hieu_luc_mot_phan",
+   "da_kiem_tra": false
+  },
+  {
+   "id": "37896c760f",
+   "kho": "B",
+   "so_van_ban": "1227/QĐ-BYT",
+   "file": "data/raw/kho_b/1227_QD-BYT_652289.docx",
+   "chunks": 5,
+   "trang_thai": "con_hieu_luc",
+   "da_kiem_tra": false
+  },
+  {
+   "id": "a362acdb4e",
+   "kho": "B",
+   "so_van_ban": "52/2017/TT-BYT",
+   "file": "data/raw/kho_b/52_2017_TT-BYT_372634_DONTHUOC.docx",
+   "chunks": 30,
+   "trang_thai": "het_hieu_luc",
+   "da_kiem_tra": false
+  },
+  {
+   "id": "2d4a8eb00e",
+   "kho": "B",
+   "so_van_ban": "05/2016/TT-BYT",
+   "file": "data/raw/kho_b/05_2016TT_BYT_quy-dinh-ve-ke-don-thuoc-trong-dieu-tri-ngoai-tru.docx",
+   "chunks": 27,
+   "trang_thai": "het_hieu_luc",
+   "da_kiem_tra": false
+  },
+  {
+   "id": "34bf67917a",
+   "kho": "B",
+   "so_van_ban": "46/2018/TT-BYT",
+   "file": "data/raw/kho_b/46_2018_TT-BYT_391438_Ho So Benh An Dien Tu.docx",
+   "chunks": 26,
+   "trang_thai": "het_hieu_luc",
+   "da_kiem_tra": false
+  },
+  {
+   "id": "4eb83d933a",
+   "kho": "B",
+   "so_van_ban": "146/2018/NĐ-CP",
+   "file": "data/raw/kho_b/146_2018_ND-CP_357505.docx",
+   "chunks": 129,
+   "trang_thai": "het_hieu_luc",
+   "da_kiem_tra": false
+  },
+  {
+   "id": "590174f56a",
+   "kho": "B",
+   "so_van_ban": "105/2014/NĐ-CP",
+   "file": "data/raw/kho_b/105_2014_ND-CP_258232_BHXH 5 nam 6 thang.docx",
+   "chunks": 33,
+   "trang_thai": "het_hieu_luc",
+   "da_kiem_tra": false
+  },
+  {
+   "id": "586a44b25d",
+   "kho": "B",
+   "so_van_ban": "40/2015/TT-BYT",
+   "file": "data/raw/kho_b/40_2015_TT-BYT.docx",
+   "chunks": 33,
+   "trang_thai": "het_hieu_luc",
+   "da_kiem_tra": false
+  },
+  {
+   "id": "9691871990",
+   "kho": "B",
+   "so_van_ban": "4210/QĐ-BYT",
+   "file": "data/raw/kho_b/4210_QD-BYT_361955.docx",
+   "chunks": 4,
+   "trang_thai": "het_hieu_luc",
+   "da_kiem_tra": false
+  },
+  {
+   "id": "b3a4f7b1c7",
+   "kho": "A",
+   "so_van_ban": "HDSD-MINI-HIS",
+   "file": "docs/hdsd_sim/HDSD_Mini-HIS.md",
+   "chunks": 21,
+   "trang_thai": "",
+   "da_kiem_tra": false
+  },
+  {
+   "id": "11afa20516",
+   "kho": "A",
+   "so_van_ban": "BO-1-KY",
+   "file": "docs/bo_tai_lieu/BO_1_VAN_HANH_KY_SO_EMR.docx",
+   "chunks": 15,
+   "trang_thai": "",
+   "da_kiem_tra": false
+  },
+  {
+   "id": "e2d75b18e3",
+   "kho": "A",
+   "so_van_ban": "BO-2-XML",
+   "file": "docs/bo_tai_lieu/BO_2_KIEM_TRA_HO_SO_XML.docx",
+   "chunks": 17,
+   "trang_thai": "",
+   "da_kiem_tra": false
+  }
+ ],
+ "loi": [],
+ "so_chunk": {
+  "A": 53,
+  "B": 849
+ }
+}

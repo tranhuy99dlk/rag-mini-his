@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block body %}
+{% if e %}<form method="post" action="/his/tiep-don/{{ e.id }}" class="card"><h2>Sửa thông tin tiếp đón: {{ e.full_name }} <span class="mono">{{ e.pcode }}</span></h2>
+<div class="grid"><label>Đối tượng<select name="object_type">{% for k,v in OBJ.items() %}<option value="{{ k }}" {{ 'selected' if e.object_type==k }}>{{ v }}</option>{% endfor %}</select></label>
+<label>Giá trị từ<input type="date" name="valid_from" value="{{ e.valid_from or '' }}"></label><label>Giá trị đến<input type="date" name="valid_to" value="{{ e.valid_to or '' }}"></label><label>Lý do khám<input name="reason" value="{{ e.reason or '' }}"></label></div>
+<div class="actions"><button class="primary">Lưu thay đổi</button><a class="btn ghost" href="/his/tiep-don">Đóng</a></div></form>{% endif %}
+<section class="card"><form class="row"><label>Ngày khám<input type="date" name="ngay" value="{{ ngay }}"></label><label>Mã hoặc họ tên<input name="q" value="{{ q }}"></label><button>Tìm kiếm</button></form>
+<div class="scroll"><table><tr><th>Mã</th><th>Họ và tên</th><th>Đối tượng</th><th>Thẻ đến</th><th>Phòng khám</th><th class="n">Số</th><th>Trạng thái</th><th></th></tr>
+{% for r in rows %}<tr><td class="mono">{{ r.pcode }}</td><td>{{ r.full_name }}</td><td>{{ OBJ[r.object_type] }}</td><td>{{ r.valid_to|vn }}</td><td>{{ r.room }}</td><td class="n">{{ r.queue_no }}</td><td>{{ STATUS[r.status] }}</td>
+<td class="acts"><a class="btn small" href="/his/tiep-don?ngay={{ ngay }}&sua={{ r.id }}">Sửa</a><a class="btn small" href="/his/kham/{{ r.id }}/chi-dinh">Chỉ định thêm</a><a class="btn small" href="/his/phieu-dang-ky/{{ r.id }}">Xem phiếu</a></td></tr>{% else %}<tr><td colspan="8" class="muted">Không có lượt tiếp đón nào trong ngày này.</td></tr>{% endfor %}</table></div></section>{% endblock %}
