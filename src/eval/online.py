@@ -1,17 +1,28 @@
-"""Kết quả thử nghiệm khả dụng từ Mini-HIS: thời gian, tỷ lệ đạt, SUS. Chạy: python -m src.eval.online"""
+"""Kết quả thử nghiệm khả dụng: thời gian, tỷ lệ đạt, SUS. Chạy: make online.
+
+Đọc file CSV mà Mini-HIS xuất (`python -m minihis.study`), không đọc CSDL của Mini-HIS (ho-so/09_API.md mục 5).
+"""
 
 from __future__ import annotations
 
+import argparse
+import csv
+import io
 import json
-import sqlite3
 from collections import defaultdict
-from contextlib import closing
 from datetime import datetime
+from pathlib import Path
 from statistics import mean
 
-from minihis.db import connect
+from src.common.config import ROOT
 
 from .stats import paired
+
+THU_MUC = ROOT / "data/runtime/thu_nghiem"
+
+
+def doc_csv(text: str) -> list[dict]:
+    return list(csv.DictReader(io.StringIO(text.lstrip("\ufeff"))))
 
 
 def sus(ans: dict[str, int]) -> float:
@@ -22,11 +33,11 @@ def sus(ans: dict[str, int]) -> float:
     return 2.5 * sum((x - 1) if i % 2 == 0 else (5 - x) for i, x in enumerate(v))
 
 
-def tasks(c: sqlite3.Connection) -> list[dict]:
+def tasks(su_kien: list[dict]) -> list[dict]:
     """Ghép start cuối cùng trước mỗi end."""
     open_, out = {}, []
     asks = defaultdict(int)
-    for r in c.execute("SELECT * FROM sim_task_event ORDER BY ts,id"):
+    for r in sorted(su_kien, key=lambda r: (r["ts"], int(r["id"]))):
         k = (r["participant"], r["task_code"], r["condition"])
         if r["event"] == "start":
             open_[k], asks[k] = r["ts"], 0
@@ -47,15 +58,15 @@ def tasks(c: sqlite3.Connection) -> list[dict]:
     return out
 
 
-def report(c: sqlite3.Connection) -> dict:
-    t = tasks(c)
+def report(su_kien: list[dict], khao_sat: list[dict]) -> dict:
+    t = tasks(su_kien)
     by = {k: [x for x in t if x["dieu_kien"] == k] for k in ("co_tro_ly", "khong_tro_ly")}
     ppl = sorted(
         {x["nguoi"] for x in t if x["dieu_kien"] == "co_tro_ly"}
         & {x["nguoi"] for x in t if x["dieu_kien"] == "khong_tro_ly"}
     )
     avg = lambda k, p: mean(x["giay"] for x in by[k] if x["nguoi"] == p)  # noqa: E731
-    s = [sus(json.loads(r["answers"])) for r in c.execute("SELECT answers FROM sim_survey WHERE kind='sus'")]
+    s = [sus(json.loads(r["answers"])) for r in khao_sat if r["kind"] == "sus"]
     return {
         "dieu_kien": {
             k: {
@@ -75,5 +86,11 @@ def report(c: sqlite3.Connection) -> dict:
 
 
 if __name__ == "__main__":
-    with closing(connect()) as db:
-        print(json.dumps(report(db), ensure_ascii=False, indent=2))
+    a = argparse.ArgumentParser()
+    a.add_argument("--thu-muc", type=Path, default=THU_MUC)
+    d = a.parse_args().thu_muc
+    f = {k: d / f"{k}.csv" for k in ("su-kien", "khao-sat")}
+    if not all(x.exists() for x in f.values()):
+        raise SystemExit(f"Chưa có {f['su-kien']}. Xuất từ Mini-HIS trước: python -m minihis.study")
+    r = report(*(doc_csv(x.read_text(encoding="utf-8")) for x in f.values()))
+    print(json.dumps(r, ensure_ascii=False, indent=2))

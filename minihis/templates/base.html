@@ -7,7 +7,7 @@
 <div class="shell">
 <nav aria-label="Menu chính"><a class="brand" href="/his/tiep-don">Mini-HIS</a>
 {% for g, items in menu %}<p>{{ g }}</p>{% for url, name, code in items %}<a href="{{ url }}" {% if path==url or (code=='SIM-KB-01' and path.startswith('/his/kham')) %}class="on" aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}{% endfor %}
-<p>Nghiên cứu</p><a href="/tro-ly">Trợ lý tri thức</a><a href="/nguon">Nguồn tài liệu</a><a href="/thu-nghiem">Thử nghiệm</a></nav>
+<p>Nghiên cứu</p><a href="{{ tro_ly_url }}/tro-ly">Trợ lý tri thức</a><a href="{{ tro_ly_url }}/nguon">Nguồn tài liệu</a><a href="/thu-nghiem">Thử nghiệm</a></nav>
 <main><header><div class="crumb">{{ crumb }}</div>
 <form method="post" action="/his/nguoi-dung" class="who"><input type="hidden" name="back" value="{{ path }}"><label for="user_id">Người dùng</label>
 <select id="user_id" name="user_id" onchange="this.form.submit()">{% for u in users %}<option value="{{ u.id }}" {{ 'selected' if u.id==user.id }}>{{ u.display_name }} · {{ ROLE[u.role] }}</option>{% endfor %}</select></form></header>

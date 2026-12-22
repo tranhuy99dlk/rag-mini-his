@@ -55,18 +55,30 @@ def test_all_pages(client):
         "/his/danh-muc?tab=nhan_vien",
         "/his/danh-muc?tab=quy_tac",
         "/his/ho-tro",
-        "/tro-ly",
-        "/kho-tri-thuc",
         "/thu-nghiem",
         "/thu-nghiem?p=P01",
         "/khao-sat/sus?p=P01",
         "/khao-sat/utaut",
-        "/api/health",
     ]:
         r = client.get(u)
         assert r.status_code == 200, (u, r.status_code)
         assert not re.search(r"(?:src|href)=[\"'](?:https?:)?//", r.text), f"tải tài nguyên ngoài: {u}"
     assert client.get("/his/kham/999999").status_code == 404
+
+
+def test_assistant_pages(api):
+    for u in ["/tro-ly", "/kho-tri-thuc", "/nguon", "/api/health"]:
+        r = api.get(u)
+        assert r.status_code == 200, (u, r.status_code)
+        assert not re.search(r"(?:src|href)=[\"'](?:https?:)?//", r.text), f"tải tài nguyên ngoài: {u}"
+        assert "/his/" not in r.text, f"trợ lý không được biết đường dẫn của HIS: {u}"
+
+
+def test_his_runs_without_assistant(client):
+    """TC-TH-02.1: trợ lý tắt, Mini-HIS vẫn khám, thu tiền; nút trợ lý báo chưa sẵn sàng."""
+    assert client.get("/his/kham").status_code == client.get("/his/thu-tien").status_code == 200
+    r = client.post("/api/ask", json={"question": "Bảng kê báo BK-03 xử lý thế nào?"})
+    assert r.status_code == 503 and "chưa sẵn sàng" in r.json()["detail"]
 
 
 def test_full_visit(client):
@@ -183,9 +195,10 @@ def test_study_flow_and_report(client):
         page = client.get(f"/his/bang-ke?eid={e}").text
         assert ("assistant.js" in page) == (cond == "co_tro_ly")
         if cond == "co_tro_ly":
-            assert client.post("/api/ask", json={"question": "Bảng kê báo BK-03 xử lý thế nào?"}).json()[
-                "citations"
-            ]
+            assert (
+                client.post("/api/ask", json={"question": "Bảng kê báo BK-03 xử lý thế nào?"}).status_code
+                == 503
+            )
         else:
             assert (
                 client.post("/api/ask", json={"question": "Bảng kê báo BK-03 xử lý thế nào?"}).status_code
@@ -194,8 +207,9 @@ def test_study_flow_and_report(client):
         post(client, "/thu-nghiem/ket-thuc", result="xong")
     post(client, "/khao-sat/sus", p="P01", **{f"s{i}": 5 if i % 2 else 1 for i in range(1, 11)})
     post(client, "/thu-nghiem/dat-lai", p="P01")
-    with closing(connect()) as c:
-        r = online.report(c)
+    r = online.report(
+        *(online.doc_csv(client.get(f"/thu-nghiem/xuat/{k}.csv").text) for k in ("su-kien", "khao-sat"))
+    )
     assert (
         r["dieu_kien"]["co_tro_ly"]["n"] == r["dieu_kien"]["khong_tro_ly"]["n"] == 1
         and r["sus"]["trung_binh"] == 100
@@ -203,14 +217,14 @@ def test_study_flow_and_report(client):
     assert "participant" in client.get("/thu-nghiem/xuat/su-kien.csv").text
 
 
-def test_log_has_no_pii(client, tmp_path):
-    r = client.post(
+def test_log_has_no_pii(api, tmp_path):
+    r = api.post(
         "/api/ask", json={"question": "Bệnh nhân Nguyễn Văn An thẻ GD4444444444444 không chốt được bảng kê"}
     ).json()
     raw = (tmp_path / "log.sqlite").read_bytes().decode("utf-8", "ignore")
     assert "Nguyễn Văn An" not in raw and "4444444444" not in raw and "Nguyễn Văn An" not in r["question"]
-    assert client.post("/api/feedback", json={"log_id": r["log_id"], "rating": "huu_ich"}).status_code == 200
-    assert client.post("/api/feedback", json={"log_id": "x", "rating": "sai"}).status_code == 404
+    assert api.post("/api/feedback", json={"log_id": r["log_id"], "rating": "huu_ich"}).status_code == 200
+    assert api.post("/api/feedback", json={"log_id": "x", "rating": "sai"}).status_code == 404
 
 
 def test_seed_is_synthetic(client):

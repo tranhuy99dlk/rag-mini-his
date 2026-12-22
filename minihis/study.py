@@ -11,7 +11,7 @@ from datetime import datetime
 from pathlib import Path
 
 import yaml
-from fastapi import APIRouter, Form, Request
+from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import PlainTextResponse, RedirectResponse
 
 from . import rules
@@ -135,17 +135,34 @@ async def survey_post(request: Request, kind: str):
     return go(f"/thu-nghiem?p={p}", ok="Đã lưu phiếu khảo sát.")
 
 
-@router.get("/thu-nghiem/xuat/{what}.csv")
-def export(what: str):
-    tb = {"su-kien": "sim_task_event", "khao-sat": "sim_survey", "yeu-cau": "sim_support_ticket"}[what]
+XUAT = {"su-kien": "sim_task_event", "khao-sat": "sim_survey", "yeu-cau": "sim_support_ticket"}
+THU_MUC_XUAT = Path(__file__).resolve().parents[1] / "data/runtime/thu_nghiem"
+
+
+def bang_csv(what: str) -> str:
+    """Một bảng thử nghiệm dạng CSV có BOM, mở được bằng Excel. Bộ đánh giá đọc file này, không đọc CSDL."""
     with closing(connect()) as c:
-        cur = c.execute(f"SELECT * FROM {tb}")
+        cur = c.execute(f"SELECT * FROM {XUAT[what]}")
         b = io.StringIO()
         w = csv.writer(b)
         w.writerow([d[0] for d in cur.description])
         w.writerows(cur.fetchall())
+    return "\ufeff" + b.getvalue()
+
+
+@router.get("/thu-nghiem/xuat/{what}.csv")
+def export(what: str):
+    if what not in XUAT:
+        raise HTTPException(404, "không có bảng này")
     return PlainTextResponse(
-        "\ufeff" + b.getvalue(),
+        bang_csv(what),
         media_type="text/csv",
         headers={"Content-Disposition": f"attachment; filename={what}.csv"},
     )
+
+
+if __name__ == "__main__":  # make online: xuất ra data/runtime/thu_nghiem/ rồi src.eval.online đọc
+    THU_MUC_XUAT.mkdir(parents=True, exist_ok=True)
+    for k in XUAT:
+        (THU_MUC_XUAT / f"{k}.csv").write_text(bang_csv(k), encoding="utf-8")
+    print(f"Đã xuất {', '.join(XUAT)} vào {THU_MUC_XUAT}")

@@ -1,10 +1,10 @@
-"""Ứng dụng web: API trợ lý + trang trợ lý + Mini-HIS. Chỉ lắng nghe 127.0.0.1 theo mặc định."""
+"""Trợ lý RAG chạy thành dịch vụ riêng, cổng 8001 (ADR-0005). Không gọi mã của Mini-HIS. Chỉ lắng nghe 127.0.0.1."""
 
 from __future__ import annotations
 
 import json
 import threading
-from contextlib import asynccontextmanager, closing
+from contextlib import asynccontextmanager
 from datetime import date
 from typing import Literal
 
@@ -12,10 +12,9 @@ import httpx
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
 
-from minihis import study, web
-from minihis.db import connect, db_path
 from src.common.config import ROOT, kho_dir, load_config
 from src.generation.assistant import Assistant, vn
 
@@ -35,11 +34,6 @@ class Ask(BaseModel):
 class Feedback(BaseModel):
     log_id: str
     rating: Literal["huu_ich", "khong_huu_ich", "sai"]
-
-
-class Event(BaseModel):
-    event: Literal["help_open"]
-    screen_code: str = ""
 
 
 def create_app(
@@ -76,30 +70,22 @@ def create_app(
         )
         app.state.store = store or Store()
         app.state.store.purge(cfg["logging"]["retention_days"])
-        if not db_path().exists():
-            from minihis.seed import seed
-
-            seed()
         yield
 
     app = FastAPI(title="Trợ lý tri thức AI – HIS/EMR và BHYT", docs_url=None, redoc_url=None, lifespan=life)
     app.mount("/static", StaticFiles(directory=ROOT / "app/static"), name="static")
-    app.include_router(web.router)
-    app.include_router(study.router)
     app.include_router(nguon.router)
+    T = Jinja2Templates(directory=str(ROOT / "app"))
 
     @app.get("/")
     def home():
-        return RedirectResponse("/his/tiep-don")
+        return RedirectResponse("/tro-ly")
 
     @app.post("/api/ask")
-    def ask(b: Ask, request: Request):
-        if request.cookies.get("sim_task", "").endswith(
-            "|khong_tro_ly"
-        ):  # giữ điều kiện đối chứng không bị nhiễm
-            raise HTTPException(403, "đang làm nhiệm vụ ở điều kiện không có trợ lý")
+    def ask(b: Ask):
+        """Cho trang /tro-ly của chính trợ lý, không cần khóa. HIS dùng /api/v1/ask. Bỏ sau đợt 1 (09_API mục 7)."""
         tl = bot(b.don_vi)
-        screen = {"menu_path": web.SCREENS[b.screen_code]} if b.screen_code in web.SCREENS else None
+        screen = None
         try:
             r = tl.ask(b.question, b.as_of_date, screen)
         except httpx.HTTPError as e:
@@ -114,9 +100,6 @@ def create_app(
             b.screen_code or "",
             (cfg["version"], tl.index.kb_version, cfg["generation"]["model"]),
         )
-        with closing(connect()) as c:
-            web.tev(c, request, "ask", "tu_choi" if r["refused"] else "tra_loi")
-            c.commit()
         return {
             k: r[k]
             for k in (
@@ -137,13 +120,6 @@ def create_app(
     def feedback(b: Feedback):
         if not app.state.store.feedback(b.log_id, b.rating):
             raise HTTPException(404, "không tìm thấy câu trả lời")
-        return {"ok": True}
-
-    @app.post("/api/event")
-    def event(b: Event, request: Request):
-        with closing(connect()) as c:
-            web.tev(c, request, b.event, b.screen_code)
-            c.commit()
         return {"ok": True}
 
     @app.get("/api/source/{chunk_id}")
@@ -178,7 +154,7 @@ def create_app(
     @app.get("/tro-ly")
     def tro_ly(request: Request):
         demo = cfg["generation"]["provider"] == "extractive"
-        return web.T.TemplateResponse(
+        return T.TemplateResponse(
             request,
             "tro_ly.html",
             {

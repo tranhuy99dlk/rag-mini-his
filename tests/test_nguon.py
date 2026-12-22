@@ -51,7 +51,6 @@ def web(tmp_path, monkeypatch):
     monkeypatch.setattr(nguon, "KHO", tmp_path / "nguon")
     monkeypatch.setattr(nguon, "AN_TEN", tmp_path / "nguon/an_ten.txt")
     monkeypatch.setenv("KHO_DIR", str(tmp_path / "kho"))
-    monkeypatch.setenv("MINIHIS_DB", str(tmp_path / "his.sqlite"))
     monkeypatch.setenv("TROLY_LOG_DB", str(tmp_path / "log.sqlite"))
     goc = [r for r in nguon.doc_tho(ROOT / "data/registry/nguon.csv") if r["so_van_ban"] == "HDSD-MINI-HIS"]
     nguon.ghi(goc)

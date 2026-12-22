@@ -18,6 +18,7 @@ router = APIRouter()
 T = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
 T.env.filters["vn"] = lambda s: "/".join(reversed(s[:10].split("-"))) if s else ""
 T.env.filters["tien"] = lambda n: f"{n or 0:,}".replace(",", ".")
+T.env.globals["tro_ly_url"] = ""  # minihis.main điền địa chỉ trợ lý từ config.yaml
 
 ROLE = {"tiep_don": "Tiếp đón", "bac_si": "Bác sĩ", "thu_ngan": "Thu ngân", "quan_tri": "Quản trị"}
 STATUS = {"cho_kham": "Chờ khám", "dang_kham": "Đang khám", "da_ket_thuc": "Đã kết thúc"}
@@ -78,12 +79,17 @@ def workday(c) -> str:
     return c.execute("SELECT MAX(visit_date) FROM sim_encounter").fetchone()[0] or date.today().isoformat()
 
 
-def page(request: Request, name: str, screen: str, c, **ctx) -> HTMLResponse:
+def nguoi_dung(c, request: Request):
+    """Người dùng đang chọn ở góc trên; mặc định là quản trị."""
     uid = request.cookies.get("sim_user", "4")
-    user = (
+    return (
         c.execute("SELECT * FROM sim_user WHERE id=?", (uid if uid.isdigit() else 4,)).fetchone()
         or c.execute("SELECT * FROM sim_user WHERE id=4").fetchone()
     )
+
+
+def page(request: Request, name: str, screen: str, c, **ctx) -> HTMLResponse:
+    user = nguoi_dung(c, request)
     return T.TemplateResponse(
         request,
         name,
