@@ -1,6 +1,8 @@
-# Mini-HIS
+# rag-mini-his
 
-Phần mềm phòng khám ngoại trú giả lập, chạy trên một máy, để kiểm định **trợ lý tri thức AI (RAG)** tiếng Việt. Trợ lý trả lời về thao tác phần mềm và quy định Bộ Y tế – BHYT, luôn kèm nguồn, và từ chối khi không chắc.
+Xây dựng và kiểm nghiệm trợ lý tri thức AI tiếng Việt (RAG) chạy cục bộ hỗ trợ vận hành quy trình HIS/EMR và tra cứu pháp quy y tế - BHYT trong giai đoạn chuyển đổi số tại cơ sở y tế.
+
+**Mini-HIS** là phần mềm phòng khám ngoại trú giả lập, chạy trên một máy, để kiểm định **trợ lý tri thức AI (RAG)** tiếng Việt. Trợ lý trả lời về thao tác phần mềm và quy định Bộ Y tế – BHYT, luôn kèm nguồn, và từ chối khi không chắc.
 
 > Bản nghiên cứu, dữ liệu tổng hợp. Không dùng cho khám chữa bệnh hay kê khai BHYT thật.
 
