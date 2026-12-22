@@ -11,10 +11,11 @@ Dữ kiện đã kiểm:
 - Máy phát triển chưa cài công cụ nhận dạng chữ nào.
 
 ## Quyết định
-1. **Excel:** thêm `openpyxl` (giấy phép MIT). Chỉ đọc `.xlsx`. File `.xls` cũ thì chuyển bằng LibreOffice, công cụ `make build` đã dùng. Mỗi sheet là một mục. Dòng tiêu đề được lặp lại cho từng nhóm dòng để mỗi đoạn tự hiểu được. Trích dẫn ghi tên sheet và số dòng.
+1. **Excel:** thêm `openpyxl` (giấy phép MIT). Chỉ đọc `.xlsx`. File `.xls` cũ bị báo "lưu lại thành .xlsx". Lúc làm, máy chưa cài LibreOffice nên không tự chuyển (sửa lúc làm, 22/12/2026). Mỗi sheet là một mục. Dòng tiêu đề được lặp lại cho từng nhóm dòng để mỗi đoạn tự hiểu được. Trích dẫn ghi tên sheet và số dòng, ví dụ `[DM.DVKT.01 – Sheet Danh mục DVKT, dòng 2–3]`.
 2. **PDF ảnh quét:** dùng Tesseract 5 với gói tiếng Việt `vie` (Apache-2.0), cài ngoài bằng Homebrew giống pandoc và LibreOffice. Phần mềm gọi Tesseract bằng `subprocess`, không thêm thư viện Python. Trang được chuyển thành ảnh bằng `pypdfium2`.
-3. Chữ nhận dạng **không bao giờ vào kho mà không có người duyệt**. Nguồn ghi `kieu_nap: ocr`. Trang có độ tin cậy dưới ngưỡng được đánh dấu để đối chiếu với bản gốc.
-4. Văn bản pháp quy chỉ có bản quét: số hiệu, ngày ký, ngày hiệu lực do người kiểm tra ghi vào sổ, phần mềm không gợi ý từ chữ nhận dạng. Lý do: nhận dạng sai một chữ số trong ngày hiệu lực là trả lời sai mà vẫn trông đúng (ADR-0001, red team 1).
+3. Chữ nhận dạng **không bao giờ vào kho mà không có người duyệt**. Cột `ghi_chu` của sổ ghi "Chữ nhận dạng từ bản quét (OCR)" và các trang bị bỏ. Trang có độ tin cậy dưới `ocr.min_conf` không được nạp.
+   *Sửa lúc làm (22/12/2026):* không dùng `kieu_nap: ocr`, vì `kieu_nap` đang dùng để chọn bộ cắt đoạn (`don_vi`, `hdsd`, `bang_xml`, `than_van`). Phần mềm tự nhận ra bản quét từ chính file PDF mỗi lần cần (`src/ingest/ocr.py: la_ban_quet`), nên sửa tay sổ cũng không bỏ được bước kiểm tra.
+4. Văn bản pháp quy chỉ có bản quét: số hiệu, ngày ký, ngày hiệu lực do người kiểm tra ghi vào sổ, phần mềm không gợi ý từ chữ nhận dạng. Khi duyệt, không dùng được ngày chung của cả loạt: phải nhập ngày riêng của văn bản đó. Lý do: nhận dạng sai một chữ số trong ngày hiệu lực là trả lời sai mà vẫn trông đúng (ADR-0001, red team 1).
 5. Tham số nằm trong `config.yaml`, mục mới `ocr`: ngôn ngữ, độ phân giải, ngưỡng tin cậy, bật/tắt. Chưa cài Tesseract thì phần mềm báo rõ và bỏ qua file, phần còn lại vẫn chạy.
 
 ## Các phương án nhận dạng chữ
@@ -39,5 +40,6 @@ Tesseract nhẹ và không cạnh tranh RAM với Qwen 9B trên máy 24 GB, như
 ## Việc cần làm
 1. [x] Học viên duyệt ADR này và YC-TL-02.8 đến 02.10 (22/12/2026).
 2. [ ] Chọn khoảng 10 trang quét mẫu không có dữ liệu người bệnh, đo tỷ lệ lỗi ký tự trước khi bật cho Kho B.
-3. [ ] Thêm `openpyxl` vào `pyproject.toml`, mục `ocr` vào `config.yaml`, cập nhật `ho-so/06_CAU_HINH.md` và `scripts/setup_models.sh`.
-4. [ ] Viết test TC-TL-02.8 đến 02.11. Fixture tự tạo, không dùng tài liệu thật.
+3. [x] Thêm `openpyxl` vào `pyproject.toml`, mục `ocr` vào `config.yaml`, cập nhật `ho-so/06_CAU_HINH.md` (22/12/2026).
+4. [x] Viết test TC-TL-02.8 đến 02.11. Fixture tự tạo; Tesseract được thay bằng bảng TSV giả. `test_real_tesseract_reads_vietnamese` chạy Tesseract thật, tự bỏ qua khi máy chưa cài.
+5. [ ] Cài Tesseract và gói tiếng Việt trên máy chạy thật, rồi chạy lại `make test` để test Tesseract thật không còn bị bỏ qua.

@@ -14,7 +14,7 @@ from starlette.concurrency import run_in_threadpool
 from src.common.config import ROOT
 from src.common.text_norm import canon_doc_no
 from src.ingest import don_vi as dv
-from src.ingest import nguon, run
+from src.ingest import nguon, ocr, run
 
 router = APIRouter()
 KHOA = threading.Lock()
@@ -118,7 +118,7 @@ def _nhap_mot(rows: list[dict], u: str, duong_dan: str, data: bytes) -> dict:
     if not any(ten.lower().endswith(x) for x in nguon.DUOI):
         return kq | {
             "ket_qua": "khong_doc",
-            "ly_do": "chỉ đọc được .docx, .pdf, .md, .txt; file .doc hãy lưu lại thành .docx",
+            "ly_do": "chỉ đọc được .docx, .pdf (cả bản quét), .xlsx, .md, .txt; file .doc, .xls hãy lưu lại thành .docx, .xlsx",
         }
     if len(data) > MAX_FILE:
         return kq | {"ket_qua": "khong_doc", "ly_do": "file quá lớn (trên 80 MB)"}
@@ -154,6 +154,15 @@ def _nhap_mot(rows: list[dict], u: str, duong_dan: str, data: bytes) -> dict:
                 [r["ghi_chu"], f"Có {n} chỗ chưa chốt; hỏi vào các chỗ này trợ lý sẽ trả lời không biết"],
             )
         )
+    if ocr.la_ban_quet(p):  # YC-TL-02.9, 02.10
+        luu_y = [r["ghi_chu"], ocr.nhan_dang(p).ghi_chu(ocr.cau_hinh()["min_conf"])]
+        if r["kho"] == "B":  # nhận dạng sai một chữ số trong ngày là trả lời sai mà vẫn trông đúng
+            for k in ("ngay_ky", "ngay_hieu_luc", "ngay_het_hieu_luc", "can_cu_hieu_luc"):
+                r[k] = ""
+            luu_y.append(
+                "Văn bản pháp quy bản quét: người kiểm tra tự ghi số hiệu, ngày ký, ngày hiệu lực theo bản gốc"
+            )
+        r["ghi_chu"] = ". ".join(filter(None, luu_y))
     # trùng số hiệu: file cho một dòng đang thiếu file, hoặc bản mới của tài liệu đã có
     trung = next((x for x in rows if canon_doc_no(x["so_van_ban"]) == canon_doc_no(r["so_van_ban"])), None)
     if trung and not trung["file"]:
@@ -285,6 +294,11 @@ def duyet(b: Loat, x_nguon: str = Header("")):
         rows = nguon.doc_tho()
         for i in b.ids:
             r = _tim(rows, i)
+            if r["kho"] == "B" and r["file"] and not r["ngay_hieu_luc"] and ocr.la_ban_quet(ROOT / r["file"]):
+                raise HTTPException(  # YC-TL-02.10: không dùng ngày chung của cả loạt cho bản quét
+                    422,
+                    f"{r['so_van_ban']}: bản quét, hãy đối chiếu bản gốc và ghi ngày hiệu lực riêng của văn bản này rồi mới duyệt",
+                )
             r["ngay_hieu_luc"] = r["ngay_hieu_luc"] or b.ngay_hieu_luc
             r["ngay_het_hieu_luc"] = r["ngay_het_hieu_luc"] or b.ngay_het_hieu_luc
             _duyet(r, b.nguoi_duyet)

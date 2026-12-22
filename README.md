@@ -6,7 +6,7 @@ Phần mềm phòng khám ngoại trú giả lập, chạy trên một máy, đ�
 
 ## Chạy thử
 
-Cần có [uv](https://docs.astral.sh/uv/). `make build` cần thêm pandoc và LibreOffice, nhưng lần đầu chưa cần vì kho tri thức đã có sẵn.
+Cần có [uv](https://docs.astral.sh/uv/). `make build` cần thêm pandoc và LibreOffice, nhưng lần đầu chưa cần vì kho tri thức đã có sẵn. Muốn nhập PDF ảnh quét thì cài thêm `brew install tesseract tesseract-lang` (ADR-0008).
 
 ```
 make setup

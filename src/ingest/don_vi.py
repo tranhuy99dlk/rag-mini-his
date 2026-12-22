@@ -12,7 +12,9 @@ from pathlib import Path
 
 from src.common.text_norm import clean, n_words
 
+from . import ocr
 from .blocks import read_blocks
+from .ocr import KhongDocDuoc  # noqa: F401  (giữ tên dv.KhongDocDuoc cho nơi gọi)
 
 CHUA_CHOT = "(chưa chốt)"
 _DV = r"(?:phút|giờ|ngày|tuần|tháng|quý|năm|%|ký tự)"
@@ -28,10 +30,6 @@ _MUC_CON = re.compile(r"^(\d{1,2}(?:\.\d{1,2}){1,4})\s*[.:)]?\s+(\S.*)$")
 _FORM = re.compile(r"[.…_]{4,}|(?:☐.*){2,}")
 
 
-class KhongDocDuoc(ValueError):
-    pass
-
-
 def doc_khoi(path: Path) -> list[tuple]:
     """[(loại, cấp, chữ hoặc bảng, trang)]"""
     ext = path.suffix.lower()
@@ -41,17 +39,17 @@ def doc_khoi(path: Path) -> list[tuple]:
             for x in path.read_text(encoding="utf-8", errors="replace").splitlines()
             if x.strip()
         ]
+    if ext == ".xlsx":
+        return [
+            k
+            for ten, dong in doc_xlsx(path)
+            for k in (("h", 1, ten, None), ("table", 0, [c for _, c in dong], None))
+        ]
     if ext != ".pdf":
         return [(*b, None) for b in read_blocks(path)]
-    import pdfplumber
-
-    trang: list[list[str]] = []
-    with pdfplumber.open(str(path)) as pdf:
-        for pg in pdf.pages:
-            pg = pg.filter(lambda o: o.get("upright", True))
-            trang.append([t for ln in (pg.extract_text() or "").splitlines() if (t := clean(ln))])
-    if sum(len(" ".join(t)) for t in trang) < 40 * max(1, len(trang)):
-        raise KhongDocDuoc("file PDF là ảnh quét, không có chữ để đọc; cần bản Word hoặc PDF có chữ")
+    trang = ocr.chu_pdf(path)
+    if ocr.it_chu(trang):  # ảnh quét: nhận dạng chữ, trang mờ bị bỏ (YC-TL-02.9)
+        trang = ocr.nhan_dang(path).trang
     lap = Counter(
         re.sub(r"\d+", "#", x) for t in trang for x in dict.fromkeys(t[:2] + t[-2:])
     )  # đầu trang, chân trang
@@ -143,8 +141,96 @@ def tach_muc(khoi: list[tuple]) -> list[dict]:
     return [s for s in secs if s["dong"] and not re.search(r"(?i)^(mục lục|nơi nhận)", s["ten"])]
 
 
+def _o(v) -> str:
+    if v is None:
+        return ""
+    if hasattr(v, "strftime"):
+        return v.strftime("%d/%m/%Y")
+    if isinstance(v, float) and v.is_integer():
+        return str(int(v))
+    return clean(str(v))
+
+
+def doc_xlsx(path: Path) -> list[tuple[str, list[tuple[int, list[str]]]]]:
+    """[(tên sheet, [(số dòng trong Excel, các ô)])]. Đọc giá trị đã tính, không đọc công thức."""
+    import openpyxl
+
+    wb = openpyxl.load_workbook(path, read_only=True, data_only=True)
+    try:
+        out = []
+        for ws in wb.worksheets:
+            dong = [
+                (i, o)
+                for i, r in enumerate(ws.iter_rows(values_only=True), start=1)
+                if any(o := [_o(v) for v in r])
+            ]
+            if dong:
+                out.append((clean(ws.title), dong))
+        return out
+    finally:
+        wb.close()
+
+
+def parse_xlsx(path: Path, doc: dict, max_words: int) -> list[dict]:
+    """Mỗi sheet là một mục; dòng tiêu đề lặp lại ở mỗi đoạn; trích dẫn ghi tên sheet và số dòng (YC-TL-02.8)."""
+    so_vb, out = doc["so_van_ban"], []
+    for ten, dong in doc_xlsx(path):
+        dau = next((c for _, c in dong if sum(bool(x) for x in c) >= 2), None)
+        cot = [x or f"Cột {j + 1}" for j, x in enumerate(dau)] if dau else []
+        than = [(i, c) for i, c in dong if c is not dau] if dau else dong
+        nhom: list[list[tuple[int, str]]] = [[]]
+        for i, c in than:
+            ln = "; ".join(
+                f"{cot[j] if j < len(cot) else f'Cột {j + 1}'}: {x}" if cot else x
+                for j, x in enumerate(c)
+                if x
+            )
+            ln = CHO_TRONG.sub(CHUA_CHOT, ln)
+            if nhom[-1] and n_words(" ".join(x for _, x in nhom[-1])) + n_words(ln) > max_words - 60:
+                nhom.append([])
+            nhom[-1].append((i, ln))
+        for g in (g for g in nhom if g):
+            vt = f"Sheet {ten}, dòng {g[0][0]}" + (f"–{g[-1][0]}" if len(g) > 1 else "")
+            chu = (
+                f"{so_vb}. {doc['ten_van_ban']}\nSheet: {ten}\n"
+                + (f"Các cột: {' | '.join(cot)}\n" if cot else "")
+                + "\n".join(x for _, x in g)
+            )
+            out.append(
+                {
+                    "chunk_id": f"{doc['kho']}:" + hashlib.sha256(f"{so_vb}|{vt}".encode()).hexdigest()[:16],
+                    "kho": doc["kho"],
+                    "title": f"{so_vb} – {vt}. {doc['ten_van_ban']}",
+                    "content": clean(chu),
+                    "citation_label": f"[{so_vb} – {vt}]",
+                    "meta": {
+                        "ten_tai_lieu": doc["ten_van_ban"],
+                        "phan_he": ten,
+                        "phien_ban_tai_lieu": doc.get("phien_ban", ""),
+                        "muc": vt,
+                        "qt_codes": [f"{so_vb}|{ten}"],
+                        "menu_path": "",
+                        "trang": None,
+                        "part": len(out),
+                        "vai_tro_nguoi_dung": ["khac"],
+                        "can_xac_nhan": False,
+                        "dieu": "",
+                        "khoan": [],
+                        "phu_luc": vt if doc["kho"] == "B" else "",
+                        "chuong": "",
+                        "chunk_hieu_luc_tu": "",
+                        "chunk_hieu_luc_den": "",
+                        "don_vi": True,
+                    },
+                }
+            )
+    return out
+
+
 def parse(path: Path, doc: dict, max_words: int, min_words: int) -> list[dict]:
     """Chunk theo mục; mục ngắn cùng phần thì gộp, mục dài thì cắt ở ranh giới dòng và lặp lại tên mục."""
+    if path.suffix.lower() == ".xlsx":
+        return parse_xlsx(path, doc, max_words)
     khoi = doc_khoi(path)
     if not khoi:
         raise KhongDocDuoc("file không có nội dung chữ")

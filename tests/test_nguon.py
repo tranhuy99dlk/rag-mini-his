@@ -312,3 +312,178 @@ def test_each_his_sees_only_its_documents(web, tmp_path):
         web.post("/api/v1/ask", json=q | {"don_vi": "bv"}, headers={"X-API-Key": "khoa-sim"}).status_code
         == 422
     )
+
+
+# ---------- Excel và PDF ảnh quét (ADR-0008) ----------
+TSV_DAU = "level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext"
+
+
+def tsv(dong: list[str], conf: float = 92) -> str:
+    """Bảng TSV giống đầu ra của Tesseract, để kiểm thử không cần cài Tesseract."""
+    out = [TSV_DAU, "1\t1\t0\t0\t0\t0\t0\t0\t10\t10\t-1\t"]
+    for i, ln in enumerate(dong, 1):
+        out += [f"5\t1\t1\t1\t{i}\t{j}\t0\t0\t1\t1\t{conf}\t{w}" for j, w in enumerate(ln.split(), 1)]
+    return "\n".join(out)
+
+
+def pdf_quet(p, so_trang=1):
+    """PDF chỉ có ảnh, không có lớp chữ, như bản chụp từ máy quét."""
+    from PIL import Image, ImageDraw
+
+    trang = []
+    for i in range(so_trang):
+        im = Image.new("RGB", (620, 877), "white")
+        ImageDraw.Draw(im).rectangle((60, 80 + 40 * i, 560, 120 + 40 * i), outline="black")
+        trang.append(im)
+    trang[0].save(p, save_all=True, append_images=trang[1:])
+    return p
+
+
+@pytest.fixture
+def quet(monkeypatch):
+    """Thay Tesseract bằng bảng chữ cho trước theo từng trang: {số trang: (các dòng, độ tin cậy)}."""
+    from src.ingest import ocr
+
+    ocr.xoa_nho()
+    trang: dict[int, tuple[list[str], float]] = {}
+    monkeypatch.setattr(ocr, "_tesseract", lambda png, c: tsv(*trang[int(png.stem)]))
+    yield trang
+    ocr.xoa_nho()
+
+
+def test_ocr_tsv_lines_and_confidence():
+    from src.ingest.ocr import dong_tu_tsv
+
+    dong, tc = dong_tu_tsv(tsv(["3.1. Điều dưỡng kiểm kê", "chậm nhất 12 giờ"], 80))
+    assert dong == ["3.1. Điều dưỡng kiểm kê", "chậm nhất 12 giờ"] and tc == 80
+
+
+def test_excel_sheet_and_row_cited(web, tmp_path):
+    """TC-TL-02.8"""
+    import openpyxl
+
+    wb = openpyxl.Workbook()
+    wb.active.title = "Hướng dẫn"
+    wb.active.append(["Bảng tra phòng thực hiện dịch vụ mẫu, dùng cho thử nghiệm"])
+    ws = wb.create_sheet("Danh mục DVKT")
+    ws.append(["Mã dịch vụ", "Tên dịch vụ", "Phòng thực hiện"])
+    for i, (ten, phong) in enumerate(
+        [("Đo thử chỉ số mẫu A", "Phòng xét nghiệm số 2"), ("Siêu âm thử vùng mẫu B", "Phòng siêu âm số 5")],
+        1,
+    ):
+        ws.append([f"XN.MAU.{i:03}", ten, phong])
+    f = tmp_path / "DM.DVKT.01 - Danh muc dich vu mau.xlsx"
+    wb.save(f)
+    kq = nhap(web, f)
+    assert kq[0]["ket_qua"] == "moi", kq
+    r = next(x for k, x in ds(web).items() if "DVKT" in k)
+    assert duyet(web, r["id"]).status_code == 200
+    ap(web)
+    a = hoi(web, "Siêu âm thử vùng mẫu B thực hiện ở phòng nào?")
+    assert not a["refused"] and "Phòng siêu âm số 5" in a["answer"], a
+    assert "Sheet Danh mục DVKT, dòng" in a["citations"][0]["label"]
+    old = tmp_path / "cu.xls"
+    old.write_bytes(b"\xd0\xcf\x11\xe0 file Excel cu")
+    kq = nhap(web, old)[0]
+    assert kq["ket_qua"] == "khong_doc" and ".xls hãy lưu lại thành" in kq["ly_do"]
+
+
+def test_scanned_pdf_read_marked_and_blurry_page_skipped(web, tmp_path, quet):
+    """TC-TL-02.9 và trang mờ của TC-TL-02.10"""
+    quet[1] = (
+        [
+            "QUY TRÌNH",
+            "Mã số: QT.QUET.01",
+            "Ngày ban hành: 05/01/2026",
+            "1. MỤC ĐÍCH",
+            "1.1. Thống nhất cách bàn giao hồ sơ giấy bản quét.",
+            "3. NỘI DUNG THỰC HIỆN",
+            "3.1. Điều dưỡng hành chính bàn giao hồ sơ giấy chậm nhất 12 giờ sau khi người bệnh ra về.",
+        ],
+        91,
+    )
+    quet[2] = (["chữ nhòe không đọc được"], 31)
+    kq = nhap(web, pdf_quet(tmp_path / "QT.QUET.01 - Ban giao ho so.pdf", 2))
+    assert kq[0]["ket_qua"] == "moi", kq
+    r = ds(web)["QT.QUET.01"]
+    assert (
+        r["tinh_trang"] == "cho_duyet"
+        and "Chữ nhận dạng" in r["ghi_chu"]
+        and "Không nạp trang 2" in r["ghi_chu"]
+    )
+    assert duyet(web, r["id"]).status_code == 200
+    ap(web)
+    a = hoi(web, "Bàn giao hồ sơ giấy chậm nhất bao lâu sau khi người bệnh ra về?")
+    assert (
+        not a["refused"] and "12 giờ" in a["answer"] and a["citations"][0]["label"].startswith("[QT.QUET.01")
+    )
+    assert "nhòe" not in "".join(x["content"] for x in web.get(f"/api/nguon/{r['id']}/xem").json()["doan"])
+
+
+def test_scanned_pdf_errors_are_explained(web, tmp_path, quet, monkeypatch):
+    """TC-TL-02.10: máy chưa cài Tesseract, hoặc mọi trang đều mờ: báo lý do, không nạp."""
+    from src.ingest import ocr
+
+    quet[1] = (["mờ"], 20)
+    assert "quá mờ" in nhap(web, pdf_quet(tmp_path / "mo.pdf"))[0]["ly_do"]
+    monkeypatch.undo()  # trả lại _tesseract thật
+    ocr.xoa_nho()
+    monkeypatch.setattr(ocr, "cau_hinh", lambda: ocr.load_config()["ocr"] | {"lenh": "khong-co-lenh-nay"})
+    kq = nhap(web, pdf_quet(tmp_path / "chua-cai.pdf"))[0]
+    assert kq["ket_qua"] == "khong_doc" and "Tesseract" in kq["ly_do"]
+
+
+def test_scanned_legal_document_needs_checked_dates(web, tmp_path, quet):
+    """TC-TL-02.11: văn bản pháp quy bản quét không lấy ngày từ chữ nhận dạng, không duyệt bằng ngày chung."""
+    quet[1] = (
+        [
+            "BỘ Y TẾ",
+            "Số: 99/2026/TT-BYT",
+            "Hà Nội, ngày 05 tháng 01 năm 2026",
+            "THÔNG TƯ",
+            "Quy định thử nghiệm mẫu cho kiểm thử phần mềm",
+            "Điều 1. Phạm vi điều chỉnh",
+            "Thông tư này quy định việc thử nghiệm mẫu.",
+            "Điều 2. Hiệu lực thi hành",
+            "Thông tư này có hiệu lực từ ngày 01 tháng 02 năm 2026.",
+        ],
+        90,
+    )
+    assert nhap(web, pdf_quet(tmp_path / "99_2026_TT-BYT.pdf"))[0]["ket_qua"] == "moi"
+    r = ds(web)["99/2026/TT-BYT"]
+    assert (
+        r["kho"] == "B"
+        and not r["ngay_ky"]
+        and not r["ngay_hieu_luc"]
+        and "người kiểm tra tự ghi" in r["ghi_chu"]
+    )
+    d = duyet(web, r["id"], tu="2026-01-05")
+    assert d.status_code == 422 and "bản quét" in d.json()["detail"]
+    s = web.put(
+        f"/api/nguon/{r['id']}",
+        headers=H,
+        json={"du_lieu": {"ngay_ky": "2026-01-05", "ngay_hieu_luc": "2026-02-01"}},
+    )
+    assert s.status_code == 200, s.text
+    assert duyet(web, r["id"]).status_code == 200
+
+
+@pytest.mark.skipif(
+    not shutil.which("tesseract")
+    or "vie"
+    not in __import__("subprocess").run(["tesseract", "--list-langs"], capture_output=True, text=True).stdout,
+    reason="máy chưa cài Tesseract và gói tiếng Việt",
+)
+def test_real_tesseract_reads_vietnamese(tmp_path):
+    """Chạy Tesseract thật trên một trang chữ tiếng Việt có dấu tự vẽ."""
+    from PIL import Image, ImageDraw, ImageFont
+
+    from src.ingest import ocr
+
+    font = ImageFont.truetype("/System/Library/Fonts/Supplemental/Arial.ttf", 34)
+    im = Image.new("RGB", (1240, 400), "white")
+    ImageDraw.Draw(im).text((60, 120), "Điều dưỡng kiểm kê tủ thuốc trực", fill="black", font=font)
+    im.save(tmp_path / "that.pdf", resolution=150)
+    ocr.xoa_nho()
+    kq = ocr.nhan_dang(tmp_path / "that.pdf")
+    assert "Điều dưỡng" in " ".join(kq.trang[0]) and kq.tin_cay[0] >= 60

@@ -71,16 +71,12 @@ def _md(path: Path) -> list[tuple]:
 
 
 def _pdf(path: Path) -> list[tuple]:
-    import pdfplumber
+    from . import ocr
 
-    out: list[tuple] = []
-    with pdfplumber.open(str(path)) as pdf:
-        for pg in pdf.pages:
-            pg = pg.filter(lambda o: o.get("upright", True))  # bỏ chữ chìm xoay nghiêng
-            for ln in (pg.extract_text() or "").splitlines():
-                if t := clean(ln):
-                    out.append(("p", 0, t))
-    return out
+    trang = ocr.chu_pdf(path)  # bỏ chữ chìm xoay nghiêng
+    if ocr.it_chu(trang):  # ảnh quét (ADR-0008)
+        trang = ocr.nhan_dang(path).trang
+    return [("p", 0, t) for t in (t for pg in trang for t in pg)]
 
 
 def read_blocks(path: Path) -> list[tuple]:

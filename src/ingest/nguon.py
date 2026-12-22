@@ -52,7 +52,7 @@ NGAY = ("ngay_ky", "ngay_hieu_luc", "ngay_het_hieu_luc", "ngay_kiem_tra", "ngay_
 TRANG_THAI = {"", "con_hieu_luc", "het_hieu_luc", "het_hieu_luc_mot_phan", "chua_hieu_luc"}
 SU_DUNG = {"co", "cho_duyet", "khong"}
 KIEU = {"", "than_van", "bang_xml", "hdsd", "don_vi"}
-DUOI = {".docx", ".pdf", ".md", ".txt"}
+DUOI = {".docx", ".pdf", ".xlsx", ".md", ".txt"}
 SAP_HET = 30  # ngày
 
 

@@ -27,6 +27,14 @@ text: {segmenter: pyvi}
 chunking: {policy: merge, min_words: 300, max_words: 500}   # kho A. per_qt = mỗi quy trình một đoạn (ADR-0003)
 chunking_don_vi: {min_words: 150, max_words: 350}            # tài liệu đơn vị nhập từ web: đoạn ngắn để trích đúng mục (ADR-0007)
 legal_chunking: {min_words: 60, max_words: 350}             # kho B
+ocr:                            # PDF ảnh quét (ADR-0008). Cần: brew install tesseract tesseract-lang
+  enabled: true
+  lenh: tesseract
+  lang: vie
+  psm: 3                        # Tesseract tự chia bố cục trang
+  dpi: 300
+  min_conf: 60                  # trang có độ tin cậy trung bình dưới mức này không được nạp, báo lại để đối chiếu
+  timeout_s: 120                # mỗi trang
 
 retrieval:                      # tắt bước nào thì đặt enabled: false
   bm25: {enabled: true, top_k: 30, k1: 1.2, b: 0.75}

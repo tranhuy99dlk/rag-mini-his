@@ -22,6 +22,7 @@ flowchart LR
 | Cắt đoạn khác đi | `config.yaml` → `chunking` | `make build` |
 | Sửa câu nhắc cho LLM, câu từ chối | `src/generation/texts.py` | `make test` |
 | Thêm tài liệu đơn vị hoặc văn bản pháp quy | Trang **Nguồn tài liệu** (`/nguon`): chọn thư mục, xem lại, duyệt, bấm Áp dụng | Không |
+| Nhận dạng chữ cho PDF ảnh quét: bật, tắt, ngôn ngữ, ngưỡng tin cậy | `config.yaml` → `ocr`; cần `brew install tesseract tesseract-lang` (ADR-0008) | Nhập lại file trên trang Nguồn tài liệu |
 | Sửa ngày hiệu lực, hạn dùng, văn bản thay thế | Trang Nguồn tài liệu, hoặc mở `data/registry/nguon.csv` bằng Excel | Bấm Áp dụng, hoặc `make build` |
 | Thêm một đơn vị, một HIS khác | `config.yaml` → `don_vi`; HIS mới gọi `POST /api/v1/ask` với khóa `TRO_LY_KHOA_<ĐƠN VỊ>` (`ho-so/09_API.md` mục 4) | `make khoa`, khởi động lại |
 | Đổi khóa của một HIS | Xóa dòng `TRO_LY_KHOA_…` trong `.env` (không commit) | `make khoa`, khởi động lại cả hai |

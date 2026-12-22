@@ -82,6 +82,8 @@ def doc_mot(d: dict, cfg: dict) -> list[dict]:
             )
             if c["policy"] == "merge":
                 got = kho_a.merge_small(got, c["min_words"], c["max_words"])
+        elif p.suffix.lower() == ".xlsx":  # Excel: mỗi sheet một mục, kho A hay B đều vậy (ADR-0008)
+            got = dv.parse_xlsx(p, d, (lc if d["kho"] == "B" else cd)["max_words"])
         elif d["kieu_nap"] == "bang_xml" and p.suffix.lower() == ".pdf":
             got = kho_b.parse_xml_table(p, d)
         elif d["kho"] == "B":

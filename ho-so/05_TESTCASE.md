@@ -39,6 +39,10 @@ Cột "Tự động" ghi tên hàm trong `tests/`. "Chưa" nghĩa là chưa có 
 | TC-TL-02.5 | CN-TL-02 | L | Tài liệu đơn vị quá hạn dùng | Không biết, có báo hết hiệu lực | test_expired_unit_document_not_used |
 | TC-TL-02.6 | CN-TL-02 | Q | Nhập từ trang web khác, đường dẫn lạ, file hỏng, trùng | Bị chặn hoặc báo rõ | test_import_guards |
 | TC-TL-02.7 | CN-TL-02 | BT | Nhập tên cần ẩn | Kho và sổ không còn tên đó | test_hide_names |
+| TC-TL-02.8 | CN-TL-02 | BT | Nhập file .xlsx hai sheet, hỏi một ô ở sheet thứ hai | Trả lời đúng, trích dẫn ghi tên sheet và dòng | test_excel_sheet_and_row_cited |
+| TC-TL-02.9 | CN-TL-02 | BT | Nhập PDF ảnh quét tiếng Việt có dấu | Đọc được, nguồn ghi "chữ nhận dạng", chờ duyệt | test_scanned_pdf_read_marked_and_blurry_page_skipped |
+| TC-TL-02.10 | CN-TL-02 | L | Máy chưa cài công cụ nhận dạng chữ, hoặc trang quét mờ | Báo rõ lý do, không nạp trang đó | test_scanned_pdf_errors_are_explained |
+| TC-TL-02.11 | CN-TL-02 | Q | Văn bản pháp quy bản quét chưa có người kiểm tra | Không duyệt được | test_scanned_legal_document_needs_checked_dates |
 | TC-TL-04.1 | CN-TL-04 | L | Hỏi đơn vị chưa có tài liệu | Báo cần nhập và duyệt | test_import_review_ask |
 | TC-TL-03.1 | CN-TL-03 | BT | Làm nhiệm vụ ở hai điều kiện | Điều kiện đối chứng không gọi được trợ lý | test_study_flow_and_report |
 | TC-TH-01.1 | CN-TH-01 | Q | Gọi trợ lý không có khóa hoặc sai khóa | Bị từ chối 401 | test_v1_needs_key |
@@ -64,10 +68,6 @@ Cột "Tự động" ghi tên hàm trong `tests/`. "Chưa" nghĩa là chưa có 
 | TC-DU-02.1 | CN-DU-02 | BT | Hai lô, lô hết hạn sớm không đủ số lượng | Lấy hết lô sớm, phần còn lại lấy lô sau | Chờ code |
 | TC-DU-02.2 | CN-DU-02 | B | Lô hết hạn đúng hôm nay | [cần xác nhận: còn dùng được trong ngày hay không] | Chờ code |
 | TC-DU-02.3 | CN-DU-02 | L | Phát khi chưa thu tiền; phát quá tồn | Báo KH-03; KH-01 | Chờ code |
-| TC-TL-02.8 | CN-TL-02 | BT | Nhập file .xlsx hai sheet, hỏi một ô ở sheet thứ hai | Trả lời đúng, trích dẫn ghi tên sheet và dòng | Chờ code |
-| TC-TL-02.9 | CN-TL-02 | BT | Nhập PDF ảnh quét tiếng Việt có dấu | Đọc được, nguồn ghi "chữ nhận dạng", chờ duyệt | Chờ code |
-| TC-TL-02.10 | CN-TL-02 | L | Máy chưa cài công cụ nhận dạng chữ, hoặc trang quét mờ | Báo rõ lý do, không nạp trang đó | Chờ code |
-| TC-TL-02.11 | CN-TL-02 | Q | Văn bản pháp quy bản quét chưa có người kiểm tra | Không duyệt được | Chờ code |
 | TC-KY-01.1 | CN-KY-01 | BT | Nạp 5 ảnh đặt tên theo mã nhân viên, một tệp sai mã | Gắn 4, báo 1 tệp sai | Chờ code |
 | TC-KY-01.2 | CN-KY-01 | L | Một ảnh gắn cho hai người | Cảnh báo trùng | Chờ code |
 | TC-KY-01.3 | CN-KY-01 | B | Vai trò đại diện đơn vị không có ai sẵn sàng ký | Cảnh báo vai trò trống | Chờ code |
