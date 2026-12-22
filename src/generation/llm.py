@@ -1,4 +1,5 @@
 """Bộ sinh câu trả lời: Ollama (LLM cục bộ) hoặc trích nguyên văn (không LLM)."""
+
 from __future__ import annotations
 
 import re
@@ -21,10 +22,21 @@ class OllamaLLM:
         import httpx
 
         g = self.g
-        body = {"model": g["model"], "stream": False, "think": g["think"],
-                "messages": [{"role": "system", "content": texts.SYSTEM + (texts.STRICT.format(why=why) if why else "")},
-                             {"role": "user", "content": build_user_prompt(question, ids)}],
-                "options": {"temperature": g["temperature"], "seed": g["seed"], "num_ctx": g["num_ctx"], "num_predict": g["num_predict"]}}
+        body = {
+            "model": g["model"],
+            "stream": False,
+            "think": g["think"],
+            "messages": [
+                {"role": "system", "content": texts.SYSTEM + (texts.STRICT.format(why=why) if why else "")},
+                {"role": "user", "content": build_user_prompt(question, ids)},
+            ],
+            "options": {
+                "temperature": g["temperature"],
+                "seed": g["seed"],
+                "num_ctx": g["num_ctx"],
+                "num_predict": g["num_predict"],
+            },
+        }
         with httpx.Client(timeout=g["timeout_s"], trust_env=False) as c:
             r = c.post(f"{g['base_url']}/api/chat", json=body)
             r.raise_for_status()
@@ -57,7 +69,7 @@ class ExtractiveLLM:
             c = ids[k].chunk
             lines = (best_section(question, c["content"]) if kho == "A" else c["content"]).split("\n")
             title_c = lines[0] if kho == "A" else c["title"]
-            body = "\n".join(lines[2 if kho == "B" else 1:])
+            body = "\n".join(lines[2 if kho == "B" else 1 :])
             words = body.split(" ")
             if len(words) > 260:
                 body = " ".join(words[:260]) + " …"

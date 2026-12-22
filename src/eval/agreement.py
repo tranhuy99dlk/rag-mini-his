@@ -1,4 +1,5 @@
 """Độ đồng thuận hai người chấm. Chạy: python -m src.eval.agreement phieu_a.csv phieu_b.csv"""
+
 from __future__ import annotations
 
 import csv
@@ -6,7 +7,11 @@ import sys
 
 from .stats import boot_ci, kappa
 
-COLS = {"dung_sai(dung|mot_phan|sai)": ["sai", "mot_phan", "dung"], "trich_dan_dung(co|khong)": ["khong", "co"], "bia_dat(co|khong)": ["khong", "co"]}
+COLS = {
+    "dung_sai(dung|mot_phan|sai)": ["sai", "mot_phan", "dung"],
+    "trich_dan_dung(co|khong)": ["khong", "co"],
+    "bia_dat(co|khong)": ["khong", "co"],
+}
 
 
 def compare(fa: str, fb: str) -> dict:
@@ -18,8 +23,13 @@ def compare(fa: str, fb: str) -> dict:
             out[col] = {"n": 0}
             continue
         x, y = ([t[i][col].strip() for i in ids] for t in (a, b))
-        out[col] = {"n": len(ids), "kappa": kappa(x, y, weights=len(order) > 2, order=order), "bat_dong": [i for i, u, v in zip(ids, x, y, strict=True) if u != v],
-                    "ty_le_a": x.count(order[-1]) / len(x), "ktc_a": boot_ci([float(v == order[-1]) for v in x])}
+        out[col] = {
+            "n": len(ids),
+            "kappa": kappa(x, y, weights=len(order) > 2, order=order),
+            "bat_dong": [i for i, u, v in zip(ids, x, y, strict=True) if u != v],
+            "ty_le_a": x.count(order[-1]) / len(x),
+            "ktc_a": boot_ci([float(v == order[-1]) for v in x]),
+        }
     return out
 
 

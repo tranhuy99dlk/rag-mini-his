@@ -10,8 +10,17 @@ from src.retrieval.temporal import in_force
 NOW = date(2026, 12, 22)
 
 
-@pytest.mark.parametrize("q,r", [("Cách hủy phiếu thu", "A"), ("cach huy phieu thu", "A"), ("Kê đơn tối đa bao nhiêu ngày theo thông tư?", "B"), ("Phần mềm báo NB-01, quy định thế nào", "AB"),
-                                 ("Trường MA_BENH_CHINH ghi gì", "AB"), ("trời hôm nay đẹp", "auto")])
+@pytest.mark.parametrize(
+    "q,r",
+    [
+        ("Cách hủy phiếu thu", "A"),
+        ("cach huy phieu thu", "A"),
+        ("Kê đơn tối đa bao nhiêu ngày theo thông tư?", "B"),
+        ("Phần mềm báo NB-01, quy định thế nào", "AB"),
+        ("Trường MA_BENH_CHINH ghi gì", "AB"),
+        ("trời hôm nay đẹp", "auto"),
+    ],
+)
 def test_route(q, r):
     assert route(q)[0] == r
 
@@ -23,8 +32,16 @@ def test_clinical_refused_but_rule_questions_kept():
 
 
 def test_in_force_boundary():
-    m = {"trang_thai_hieu_luc": "het_hieu_luc", "ngay_hieu_luc": "2018-03-01", "ngay_het_hieu_luc": "2025-07-01"}
-    assert in_force(m, date(2025, 6, 30)) and not in_force(m, date(2025, 7, 1)) and not in_force(m, date(2018, 2, 28))
+    m = {
+        "trang_thai_hieu_luc": "het_hieu_luc",
+        "ngay_hieu_luc": "2018-03-01",
+        "ngay_het_hieu_luc": "2025-07-01",
+    }
+    assert (
+        in_force(m, date(2025, 6, 30))
+        and not in_force(m, date(2025, 7, 1))
+        and not in_force(m, date(2018, 2, 28))
+    )
     assert not in_force({"trang_thai_hieu_luc": "het_hieu_luc", "ngay_hieu_luc": "2018-03-01"}, NOW)
 
 
@@ -34,7 +51,9 @@ def test_no_expired_chunk_ever(bot):
     for r in load("dev") + load("expired_trap"):
         for day in (NOW, date(2024, 6, 1)):
             s = bot.retriever.search(r["cau_hoi"], day)
-            assert all(in_force(h.chunk["meta"], day) for k in s.ranked for h in s.ranked[k] if h.chunk["kho"] == "B")
+            assert all(
+                in_force(h.chunk["meta"], day) for k in s.ranked for h in s.ranked[k] if h.chunk["kho"] == "B"
+            )
 
 
 def test_as_of_switches_document(bot):
@@ -53,10 +72,19 @@ def test_expired_doc_without_successor_refused(bot):
 
 def test_linked_hop_picks_right_basis(bot):
     s = bot.retriever.search("Bảng kê báo BK-03 thì xử lý thế nào, căn cứ ở đâu?", NOW)
-    assert match("QT-SIM-7.3", s.hits["A"][0].chunk) and any(match("130/QĐ-BYT|Bảng 1|GT_THE_DEN", h.chunk) for h in s.hits["B"])
+    assert match("QT-SIM-7.3", s.hits["A"][0].chunk) and any(
+        match("130/QĐ-BYT|Bảng 1|GT_THE_DEN", h.chunk) for h in s.hits["B"]
+    )
 
 
 def test_stale_reference_warning(bot):
-    c = next(c for c in bot.index.chunks if c["kho"] == "B" and c["meta"]["so_van_ban"] == "130/QĐ-BYT" and "56/2017/TT-BYT" in c["content"])
+    c = next(
+        c
+        for c in bot.index.chunks
+        if c["kho"] == "B" and c["meta"]["so_van_ban"] == "130/QĐ-BYT" and "56/2017/TT-BYT" in c["content"]
+    )
     r = bot.registry.stale_refs(c["content"], NOW)
-    assert any(canon_doc_no(x["so_van_ban"]) == canon_doc_no("56/2017/TT-BYT") and x["thay_boi"] == "25/2025/TT-BYT" for x in r)
+    assert any(
+        canon_doc_no(x["so_van_ban"]) == canon_doc_no("56/2017/TT-BYT") and x["thay_boi"] == "25/2025/TT-BYT"
+        for x in r
+    )

@@ -1,4 +1,5 @@
 """Đọc config.yaml: phần chung + phần của chế độ đang chọn (mode). Thứ tự ưu tiên: tham số hàm, biến MODE, rồi file."""
+
 from __future__ import annotations
 
 import hashlib

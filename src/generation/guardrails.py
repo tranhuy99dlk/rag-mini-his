@@ -1,4 +1,5 @@
 """Kiểm tra câu trả lời của LLM trước khi hiển thị: trích dẫn, số hiệu văn bản, con số (P3, P4)."""
+
 from __future__ import annotations
 
 import re
@@ -51,7 +52,19 @@ def check(draft: str, ids: dict[str, object], question: str, cfg: dict) -> tuple
 def render(draft: str, ids: dict[str, object]) -> tuple[str, list[dict]]:
     """Đổi [A1] thành nhãn trích dẫn chính thức và trả về danh sách nguồn đã dùng."""
     used = [x for x in cited(draft) if x in ids]
-    text = CITE.sub(lambda m: " ".join(ids[x].chunk["citation_label"] for x in re.split(r"\s*[,;]\s*", m[1]) if x in ids), draft)
-    cits = [{"id": x, "chunk_id": ids[x].chunk["chunk_id"], "kho": x[0], "label": ids[x].chunk["citation_label"],
-             "title": ids[x].chunk["title"], "score": round(ids[x].score, 3)} for x in used]
+    text = CITE.sub(
+        lambda m: " ".join(ids[x].chunk["citation_label"] for x in re.split(r"\s*[,;]\s*", m[1]) if x in ids),
+        draft,
+    )
+    cits = [
+        {
+            "id": x,
+            "chunk_id": ids[x].chunk["chunk_id"],
+            "kho": x[0],
+            "label": ids[x].chunk["citation_label"],
+            "title": ids[x].chunk["title"],
+            "score": round(ids[x].score, 3),
+        }
+        for x in used
+    ]
     return text.strip(), cits

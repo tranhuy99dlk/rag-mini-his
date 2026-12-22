@@ -1,4 +1,5 @@
 """Chuẩn hóa tiếng Việt DÙNG CHUNG cho lúc lập chỉ mục và lúc truy vấn (NGUYEN_TAC 4.2)."""
+
 from __future__ import annotations
 
 import re
@@ -9,17 +10,36 @@ _DASH = re.compile(r"[\u2010-\u2015\u2212]")
 _WS = re.compile(r"[ \t\u00a0]+")
 
 # 26/2025/TT-BYT, 188/2025/NĐ-CP, 37/2015/TTLT-BYT-BTC, 15/2023/QH15, 130/QĐ-BYT
-DOC_NO = re.compile(r"\b(\d{1,5})(?:/(\d{4}))?/((?:TTLT|TT|QĐ|QD|NĐ|ND|CT|NQ|VBHN)-[A-ZĐ]{2,6}(?:-[A-ZĐ]{2,6})?|QH\d{1,2})\b")
+DOC_NO = re.compile(
+    r"\b(\d{1,5})(?:/(\d{4}))?/((?:TTLT|TT|QĐ|QD|NĐ|ND|CT|NQ|VBHN)-[A-ZĐ]{2,6}(?:-[A-ZĐ]{2,6})?|QH\d{1,2})\b"
+)
 # "Quyết định 130", "TT 26/2025", "thông tư số 13 năm 2025"
-_KIND = {"thông tư liên tịch": "ttlt", "thông tư": "tt", "tt": "tt", "quyết định": "qđ", "qđ": "qđ", "qd": "qđ",
-         "nghị định": "nđ", "nđ": "nđ", "nd": "nđ"}
-_SHORT = re.compile(r"\b(thông tư liên tịch|thông tư|quyết định|nghị định|tt|qđ|qd|nđ)\s*(?:số\s*)?(\d{1,5})(?:(?:/|\s+năm\s+)(\d{4}))?\b", re.I)
-_PROTECT = re.compile(r"qt-sim-\d+(?:\.\d+)*|qt-\d+(?:\.\d+)*|\b(?:bk|ui|dt)-\d{2}\b|\b[a-z]\d{2}(?:\.\d{1,2})?\b|\b[a-z]+(?:_[a-z0-9]+)+\b", re.I)
+_KIND = {
+    "thông tư liên tịch": "ttlt",
+    "thông tư": "tt",
+    "tt": "tt",
+    "quyết định": "qđ",
+    "qđ": "qđ",
+    "qd": "qđ",
+    "nghị định": "nđ",
+    "nđ": "nđ",
+    "nd": "nđ",
+}
+_SHORT = re.compile(
+    r"\b(thông tư liên tịch|thông tư|quyết định|nghị định|tt|qđ|qd|nđ)\s*(?:số\s*)?(\d{1,5})(?:(?:/|\s+năm\s+)(\d{4}))?\b",
+    re.I,
+)
+_PROTECT = re.compile(
+    r"qt-sim-\d+(?:\.\d+)*|qt-\d+(?:\.\d+)*|\b(?:bk|ui|dt)-\d{2}\b|\b[a-z]\d{2}(?:\.\d{1,2})?\b|\b[a-z]+(?:_[a-z0-9]+)+\b",
+    re.I,
+)
 _WORD = re.compile(r"[0-9a-zà-ỹđ_]+", re.I)
 
-STOP = set("""và là của có được cho các những một thì mà ở tại theo với để khi như này đó về từ đến trong trên dưới
+STOP = set(
+    """và là của có được cho các những một thì mà ở tại theo với để khi như này đó về từ đến trong trên dưới
 ra vào bị do bởi nếu hay hoặc cũng đã đang sẽ rồi tôi em anh chị mình bạn ạ nhé à thế sao gì nào ai đâu bao_giờ
-làm_sao như_thế_nào thế_nào vì_sao tại_sao cần muốn phải hãy xin vui_lòng giúp cách không""".split())
+làm_sao như_thế_nào thế_nào vì_sao tại_sao cần muốn phải hãy xin vui_lòng giúp cách không""".split()
+)
 
 
 def nfc(s: str) -> str:
@@ -113,7 +133,9 @@ _CODE = re.compile(r"\b(?:BK|UI|DT|NB|XM)-\d{2}\b", re.I)
 def sections(content: str) -> list[str]:
     """Tách chunk gộp thành từng quy trình hoặc từng mục."""
     p = re.split(r"\n(?=QT-(?:[A-Z]+-)?\d+\.\d+|Mục \d+(?:\.\d+)*\.|(?:Phụ lục|Điều) [\dIVXLC]+\. )", content)
-    if len(p) > 1 and not re.match(r"QT-|Mục |Phụ lục |Điều ", p[0]):  # dòng tên tài liệu ở đầu đoạn không phải là một mục
+    if len(p) > 1 and not re.match(
+        r"QT-|Mục |Phụ lục |Điều ", p[0]
+    ):  # dòng tên tài liệu ở đầu đoạn không phải là một mục
         p = p[1:]
     return p
 
@@ -125,6 +147,10 @@ def best_section(q: str, content: str) -> str:
     words = {w for w in re.findall(r"\w+", strip_accents(q).lower()) if len(w) > 1}
 
     def key(p: str) -> tuple[int, int, int]:
-        return len(fields & set(re.findall(r"\b[A-Z]{1,}(?:_[A-Z0-9]+)+\b", p))), len(codes & set(_CODE.findall(p.split("\n", 1)[0]))), len(words & set(re.findall(r"\w+", strip_accents(p).lower())))
+        return (
+            len(fields & set(re.findall(r"\b[A-Z]{1,}(?:_[A-Z0-9]+)+\b", p))),
+            len(codes & set(_CODE.findall(p.split("\n", 1)[0]))),
+            len(words & set(re.findall(r"\w+", strip_accents(p).lower()))),
+        )
 
     return max(sections(content), key=key).strip()

@@ -1,11 +1,14 @@
 """Xếp hạng lại Top-K. cross_encoder là cấu hình chính thức; lexical chỉ để chạy thử khi chưa tải model."""
+
 from __future__ import annotations
 
 import numpy as np
 
 from src.common.text_norm import strip_accents, tokenize
 
-TU_HOI = set("bao_nhiêu bao_lâu bao nhiêu lâu mấy nào thế_nào ra_sao như_thế_nào gì tên phải được làm_gì khi_nào lúc_nào xử_lý theo".split())
+TU_HOI = set(
+    "bao_nhiêu bao_lâu bao nhiêu lâu mấy nào thế_nào ra_sao như_thế_nào gì tên phải được làm_gì khi_nào lúc_nào xử_lý theo".split()
+)
 
 
 class LexicalReranker:
@@ -24,13 +27,24 @@ class LexicalReranker:
 
     @staticmethod
     def _phu(toks: list[str], w: np.ndarray, doc: set[str]) -> float:
-        hit = [1.0 if t in doc else (0.6 if "_" in t and all(p in doc for p in t.split("_")) else 0.0) for t in toks]
+        hit = [
+            1.0 if t in doc else (0.6 if "_" in t and all(p in doc for p in t.split("_")) else 0.0)
+            for t in toks
+        ]
         return float((w * hit).sum() / w.sum())
 
     def dong(self, q: str, content: str) -> list[tuple[float, str]]:
         """Mức khớp của từng dòng với câu hỏi."""
         toks, w = self._tu(q)
-        return [(self._phu(toks, w, set(tokenize(x, self.ix.segmenter))), x) for x in content.split("\n") if x.strip()] if len(w) else []
+        return (
+            [
+                (self._phu(toks, w, set(tokenize(x, self.ix.segmenter))), x)
+                for x in content.split("\n")
+                if x.strip()
+            ]
+            if len(w)
+            else []
+        )
 
     def score(self, q: str, rows: list[int]) -> np.ndarray:
         ix = self.ix
@@ -40,8 +54,15 @@ class LexicalReranker:
         out = []
         for i in rows:
             c = ix.chunks[i]
-            ca, title = self._phu(toks, w, set(ix.tokens[i])), self._phu(toks, w, set(tokenize(c["title"], ix.segmenter)))
-            if c["meta"].get("don_vi"):  # tài liệu đơn vị: ưu tiên dòng khớp nhất, để mục dài (định nghĩa, trách nhiệm) không thắng nhờ nhiều chữ
+            ca, title = (
+                self._phu(toks, w, set(ix.tokens[i])),
+                self._phu(toks, w, set(tokenize(c["title"], ix.segmenter))),
+            )
+            if c[
+                "meta"
+            ].get(
+                "don_vi"
+            ):  # tài liệu đơn vị: ưu tiên dòng khớp nhất, để mục dài (định nghĩa, trách nhiệm) không thắng nhờ nhiều chữ
                 out.append(0.45 * ca + 0.45 * max(x for x, _ in self.dong(q, c["content"])) + 0.1 * title)
             else:
                 out.append(0.8 * ca + 0.2 * title)
@@ -50,7 +71,9 @@ class LexicalReranker:
     def score_plain(self, q: str, rows: list[int]) -> np.ndarray:
         """Câu hỏi gõ không dấu."""
         qs = set(strip_accents(q).lower().split())
-        return np.array([len(qs & set(tokenize(self.ix.texts[i], accents=False))) / max(1, len(qs)) for i in rows])
+        return np.array(
+            [len(qs & set(tokenize(self.ix.texts[i], accents=False))) / max(1, len(qs)) for i in rows]
+        )
 
 
 class CrossEncoderReranker:
@@ -62,7 +85,12 @@ class CrossEncoderReranker:
     def score(self, q: str, rows: list[int]) -> np.ndarray:
         if not rows:
             return np.zeros(0)
-        s = np.asarray(self.m.predict([(q, f"{self.ix.chunks[i]['title']}\n{self.ix.chunks[i]['content']}") for i in rows]), dtype=float)
+        s = np.asarray(
+            self.m.predict(
+                [(q, f"{self.ix.chunks[i]['title']}\n{self.ix.chunks[i]['content']}") for i in rows]
+            ),
+            dtype=float,
+        )
         return s if s.min() >= 0 and s.max() <= 1 else 1 / (1 + np.exp(-s))
 
 

@@ -28,6 +28,8 @@ filterwarnings = ["ignore::DeprecationWarning"]
 [tool.ruff]
 line-length = 110
 target-version = "py311"
+[tool.ruff.format]
+exclude = ["*.md"]               # không định dạng khối mã trong tài liệu
 [tool.ruff.lint]
 select = ["E", "F", "I", "B"]
 ignore = ["B008", "E501"]

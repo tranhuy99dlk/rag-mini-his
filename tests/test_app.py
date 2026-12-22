@@ -1,4 +1,5 @@
 """Mini-HIS chạy trọn luồng và API trợ lý."""
+
 import re
 import sqlite3
 from contextlib import closing
@@ -13,7 +14,10 @@ from src.eval.stats import kappa, mcnemar
 
 def eid_of(n):
     with closing(connect()) as c:
-        return c.execute("SELECT e.id FROM sim_encounter e JOIN sim_patient p ON p.id=e.patient_id WHERE p.code=? AND e.visit_date=(SELECT MAX(visit_date) FROM sim_encounter)", (f"BN-TEST-{n:04}",)).fetchone()[0]
+        return c.execute(
+            "SELECT e.id FROM sim_encounter e JOIN sim_patient p ON p.id=e.patient_id WHERE p.code=? AND e.visit_date=(SELECT MAX(visit_date) FROM sim_encounter)",
+            (f"BN-TEST-{n:04}",),
+        ).fetchone()[0]
 
 
 def post(c, u, **d):
@@ -28,9 +32,37 @@ def codes(c, eid):
 
 def test_all_pages(client):
     e = eid_of(2)
-    for u in ["/his/dang-ky", "/his/dang-ky?q=BN-TEST-0002", f"/his/phieu-dang-ky/{e}", "/his/tiep-don", f"/his/tiep-don?sua={e}", "/his/hen-kham", "/his/kham", f"/his/kham/{e}", f"/his/kham/{e}/chi-dinh", f"/his/kham/{e}/don-thuoc",
-              f"/his/kham/{e}/giay-to", f"/his/kham/{e}/giay-to/xem?kind=nghi_bhxh", f"/his/kham/{e}/giay-to/xem?kind=chuyen_vien", "/his/thu-tien", f"/his/thu-tien?eid={e}", f"/his/bang-ke?eid={e}&kt=1", "/his/danh-muc", "/his/danh-muc?tab=thuoc",
-              "/his/danh-muc?tab=icd", "/his/danh-muc?tab=nhan_vien", "/his/danh-muc?tab=quy_tac", "/his/ho-tro", "/tro-ly", "/kho-tri-thuc", "/thu-nghiem", "/thu-nghiem?p=P01", "/khao-sat/sus?p=P01", "/khao-sat/utaut", "/api/health"]:
+    for u in [
+        "/his/dang-ky",
+        "/his/dang-ky?q=BN-TEST-0002",
+        f"/his/phieu-dang-ky/{e}",
+        "/his/tiep-don",
+        f"/his/tiep-don?sua={e}",
+        "/his/hen-kham",
+        "/his/kham",
+        f"/his/kham/{e}",
+        f"/his/kham/{e}/chi-dinh",
+        f"/his/kham/{e}/don-thuoc",
+        f"/his/kham/{e}/giay-to",
+        f"/his/kham/{e}/giay-to/xem?kind=nghi_bhxh",
+        f"/his/kham/{e}/giay-to/xem?kind=chuyen_vien",
+        "/his/thu-tien",
+        f"/his/thu-tien?eid={e}",
+        f"/his/bang-ke?eid={e}&kt=1",
+        "/his/danh-muc",
+        "/his/danh-muc?tab=thuoc",
+        "/his/danh-muc?tab=icd",
+        "/his/danh-muc?tab=nhan_vien",
+        "/his/danh-muc?tab=quy_tac",
+        "/his/ho-tro",
+        "/tro-ly",
+        "/kho-tri-thuc",
+        "/thu-nghiem",
+        "/thu-nghiem?p=P01",
+        "/khao-sat/sus?p=P01",
+        "/khao-sat/utaut",
+        "/api/health",
+    ]:
         r = client.get(u)
         assert r.status_code == 200, (u, r.status_code)
         assert not re.search(r"(?:src|href)=[\"'](?:https?:)?//", r.text), f"tải tài nguyên ngoài: {u}"
@@ -38,7 +70,19 @@ def test_all_pages(client):
 
 
 def test_full_visit(client):
-    loc = post(client, "/his/dang-ky", full_name="NGƯỜI BỆNH THỬ", dob="1990-05-01", object_type="bhyt", card_no="GD4999900000001", valid_from="2026-01-01", valid_to="2030-12-31", exam=1, room=1, reason="Ho")
+    loc = post(
+        client,
+        "/his/dang-ky",
+        full_name="NGƯỜI BỆNH THỬ",
+        dob="1990-05-01",
+        object_type="bhyt",
+        card_no="GD4999900000001",
+        valid_from="2026-01-01",
+        valid_to="2030-12-31",
+        exam=1,
+        room=1,
+        reason="Ho",
+    )
     e = int(re.search(r"/(\d+)\?", loc)[1])
     u = f"/his/kham/{e}"
     post(client, u + "/goi")
@@ -61,7 +105,9 @@ def test_full_visit(client):
         rid = c.execute("SELECT id FROM sim_receipt WHERE encounter_id=?", (e,)).fetchone()[0]
     assert "UI-01" in post(client, f"{u}/don-thuoc/{it}", action="xoa")
     assert "ok=" in post(client, f"/his/bang-ke/{e}", action="chot")
-    assert "UI-02" in post(client, u + "/luu", action="luu") and "UI-02" in post(client, f"/his/phieu-thu/{rid}/huy")
+    assert "UI-02" in post(client, u + "/luu", action="luu") and "UI-02" in post(
+        client, f"/his/phieu-thu/{rid}/huy"
+    )
     post(client, f"/his/bang-ke/{e}", action="mo")
     assert "ok=" in post(client, f"/his/phieu-thu/{rid}/huy")
 
@@ -93,7 +139,10 @@ def test_study_tasks_solvable(client, off):
     e = eid_of(4 + off)
     assert "BK-04" in codes(client, e)
     with closing(connect()) as c:
-        o = c.execute("SELECT o.id,o.receipt_id FROM sim_service_order o JOIN sim_service s ON s.id=o.service_id WHERE encounter_id=? AND bhyt_pay=1 AND bhyt_covered=0", (e,)).fetchone()
+        o = c.execute(
+            "SELECT o.id,o.receipt_id FROM sim_service_order o JOIN sim_service s ON s.id=o.service_id WHERE encounter_id=? AND bhyt_pay=1 AND bhyt_covered=0",
+            (e,),
+        ).fetchone()
     assert "UI-01" in post(client, f"/his/kham/{e}/chi-dinh/{o[0]}", action="luu")
     post(client, f"/his/phieu-thu/{o[1]}/huy")
     post(client, f"/his/kham/{e}/chi-dinh/{o[0]}", action="luu", qty=1)
@@ -101,15 +150,25 @@ def test_study_tasks_solvable(client, off):
     e = eid_of(6 + off)
     assert codes(client, e) == {"BK-02"}
     with closing(connect()) as c:
-        x = c.execute("SELECT d.id FROM sim_diagnosis d JOIN sim_icd10 i ON i.code=d.icd_code WHERE encounter_id=? AND i.valid_to IS NOT NULL", (e,)).fetchone()[0]
-        new = c.execute("SELECT code FROM sim_icd10 WHERE name_vi LIKE '%ăng huyết áp%' AND valid_to IS NULL").fetchone()[0]
+        x = c.execute(
+            "SELECT d.id FROM sim_diagnosis d JOIN sim_icd10 i ON i.code=d.icd_code WHERE encounter_id=? AND i.valid_to IS NOT NULL",
+            (e,),
+        ).fetchone()[0]
+        new = c.execute(
+            "SELECT code FROM sim_icd10 WHERE name_vi LIKE '%ăng huyết áp%' AND valid_to IS NULL"
+        ).fetchone()[0]
     post(client, f"/his/kham/{e}/chan-doan/{x}/xoa")
     post(client, f"/his/kham/{e}/chan-doan", icd=new, is_primary="1")
     assert ok("T4")
     e = eid_of(9 + off)
     assert codes(client, e) == {"BK-05"}
     with closing(connect()) as c:
-        ids = [r[0] for r in c.execute("SELECT id FROM sim_service_order WHERE encounter_id=? AND status='chua_thu'", (e,))]
+        ids = [
+            r[0]
+            for r in c.execute(
+                "SELECT id FROM sim_service_order WHERE encounter_id=? AND status='chua_thu'", (e,)
+            )
+        ]
     for i in ids:
         post(client, f"/his/kham/{e}/chi-dinh/{i}", action="gia")
     post(client, f"/his/thu-tien/{e}", action="thu")
@@ -124,20 +183,30 @@ def test_study_flow_and_report(client):
         page = client.get(f"/his/bang-ke?eid={e}").text
         assert ("assistant.js" in page) == (cond == "co_tro_ly")
         if cond == "co_tro_ly":
-            assert client.post("/api/ask", json={"question": "Bảng kê báo BK-03 xử lý thế nào?"}).json()["citations"]
+            assert client.post("/api/ask", json={"question": "Bảng kê báo BK-03 xử lý thế nào?"}).json()[
+                "citations"
+            ]
         else:
-            assert client.post("/api/ask", json={"question": "Bảng kê báo BK-03 xử lý thế nào?"}).status_code == 403
+            assert (
+                client.post("/api/ask", json={"question": "Bảng kê báo BK-03 xử lý thế nào?"}).status_code
+                == 403
+            )
         post(client, "/thu-nghiem/ket-thuc", result="xong")
     post(client, "/khao-sat/sus", p="P01", **{f"s{i}": 5 if i % 2 else 1 for i in range(1, 11)})
     post(client, "/thu-nghiem/dat-lai", p="P01")
     with closing(connect()) as c:
         r = online.report(c)
-    assert r["dieu_kien"]["co_tro_ly"]["n"] == r["dieu_kien"]["khong_tro_ly"]["n"] == 1 and r["sus"]["trung_binh"] == 100
+    assert (
+        r["dieu_kien"]["co_tro_ly"]["n"] == r["dieu_kien"]["khong_tro_ly"]["n"] == 1
+        and r["sus"]["trung_binh"] == 100
+    )
     assert "participant" in client.get("/thu-nghiem/xuat/su-kien.csv").text
 
 
 def test_log_has_no_pii(client, tmp_path):
-    r = client.post("/api/ask", json={"question": "Bệnh nhân Nguyễn Văn An thẻ GD4444444444444 không chốt được bảng kê"}).json()
+    r = client.post(
+        "/api/ask", json={"question": "Bệnh nhân Nguyễn Văn An thẻ GD4444444444444 không chốt được bảng kê"}
+    ).json()
     raw = (tmp_path / "log.sqlite").read_bytes().decode("utf-8", "ignore")
     assert "Nguyễn Văn An" not in raw and "4444444444" not in raw and "Nguyễn Văn An" not in r["question"]
     assert client.post("/api/feedback", json={"log_id": r["log_id"], "rating": "huu_ich"}).status_code == 200
@@ -148,10 +217,15 @@ def test_seed_is_synthetic(client):
     with closing(sqlite3.connect(db_path())) as c:
         assert not c.execute("SELECT COUNT(*) FROM sim_patient WHERE code NOT LIKE 'BN-TEST-%'").fetchone()[0]
         for cccd, phone, addr in c.execute("SELECT cccd_fake,phone_fake,address_fake FROM sim_patient"):
-            assert cccd.startswith("999") and phone.startswith("000") and "Giả Lập" in addr  # dải số không tồn tại ngoài đời
+            assert (
+                cccd.startswith("999") and phone.startswith("000") and "Giả Lập" in addr
+            )  # dải số không tồn tại ngoài đời
         assert all(r[0].startswith("XX") for r in c.execute("SELECT card_no_fake FROM sim_insurance_card"))
 
 
 def test_stats():
     assert mcnemar([True] * 6, [False] * 6)["p"] == pytest.approx(0.03125)
-    assert kappa(["a", "b", "a", "b"], ["a", "b", "a", "b"]) == 1 and abs(kappa(["a", "a", "b", "b"], ["a", "b", "a", "b"])) < 1e-9
+    assert (
+        kappa(["a", "b", "a", "b"], ["a", "b", "a", "b"]) == 1
+        and abs(kappa(["a", "a", "b", "b"], ["a", "b", "a", "b"])) < 1e-9
+    )

@@ -1,4 +1,5 @@
 """Nạp Kho B: văn bản pháp quy → chunk theo Điều/Khoản, Phụ lục/Mẫu số, và bảng chỉ tiêu XML."""
+
 from __future__ import annotations
 
 import hashlib
@@ -17,7 +18,10 @@ R_MAU = re.compile(r"^(Mẫu số\s+\d+)\.\s+(.*)$")
 R_FILL = re.compile(r"[.…_]{4,}")
 
 
-_SYL = re.compile(r"^(?:ngh|ng|nh|ch|gh|gi|kh|ph|qu|th|tr|[bcdđghklmnpqrstvx])?[aeiouyàáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵ]{1,3}(?:ch|ng|nh|[cmnpt])?$", re.I)
+_SYL = re.compile(
+    r"^(?:ngh|ng|nh|ch|gh|gi|kh|ph|qu|th|tr|[bcdđghklmnpqrstvx])?[aeiouyàáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵ]{1,3}(?:ch|ng|nh|[cmnpt])?$",
+    re.I,
+)
 
 
 def garbled(s: str) -> bool:
@@ -40,7 +44,11 @@ def _lines(path: Path) -> list[str]:
     out: list[str] = []
     for kind, _, val in read_blocks(path):
         if kind == "table":
-            out += ["\u0001" + " | ".join(dict.fromkeys(_undouble(x.replace("\n", " ").strip()) for x in r if x)) for r in val if any(r)]
+            out += [
+                "\u0001" + " | ".join(dict.fromkeys(_undouble(x.replace("\n", " ").strip()) for x in r if x))
+                for r in val
+                if any(r)
+            ]
         else:
             out += [ln for ln in val.split("\n") if ln.strip()]
     return out
@@ -74,15 +82,34 @@ def _mk(doc: dict, loc: str, title: str, text: str, meta: dict, n: int) -> dict:
     head = f"{doc['loai_van_ban']} {so} – {doc['ten_van_ban']}"
     return {
         "chunk_id": "B:" + hashlib.sha256(f"{so}|{loc}|{n}".encode()).hexdigest()[:16],
-        "kho": "B", "title": f"{so} – {loc}. {title}".strip(". "),
-        "content": clean(f"{head}\n{loc}. {title}\n{text}"), "citation_label": f"[{so} – {loc}]",
-        "meta": {k: doc.get(k, "") for k in ("so_van_ban", "loai_van_ban", "ten_van_ban", "co_quan_ban_hanh", "ngay_ky", "ngay_hieu_luc",
-                                             "ngay_het_hieu_luc", "trang_thai_hieu_luc", "bi_thay_the_boi", "sua_doi_boi", "url_nguon")}
-        | {"da_kiem_tra": doc["da_kiem_tra"], "chunk_hieu_luc_tu": "", "chunk_hieu_luc_den": ""} | meta,
+        "kho": "B",
+        "title": f"{so} – {loc}. {title}".strip(". "),
+        "content": clean(f"{head}\n{loc}. {title}\n{text}"),
+        "citation_label": f"[{so} – {loc}]",
+        "meta": {
+            k: doc.get(k, "")
+            for k in (
+                "so_van_ban",
+                "loai_van_ban",
+                "ten_van_ban",
+                "co_quan_ban_hanh",
+                "ngay_ky",
+                "ngay_hieu_luc",
+                "ngay_het_hieu_luc",
+                "trang_thai_hieu_luc",
+                "bi_thay_the_boi",
+                "sua_doi_boi",
+                "url_nguon",
+            )
+        }
+        | {"da_kiem_tra": doc["da_kiem_tra"], "chunk_hieu_luc_tu": "", "chunk_hieu_luc_den": ""}
+        | meta,
     }
 
 
-def parse_legal(path: Path, doc: dict, max_words: int = 350, min_words: int = 60, phu_luc: bool = True) -> list[dict]:
+def parse_legal(
+    path: Path, doc: dict, max_words: int = 350, min_words: int = 60, phu_luc: bool = True
+) -> list[dict]:
     chunks: list[dict] = []
     state, dieu, chuong, caps = "pre", None, "", False
     dieus: list[dict] = []
@@ -92,7 +119,13 @@ def parse_legal(path: Path, doc: dict, max_words: int = 350, min_words: int = 60
         m = R_PL.match(raw)
         if m and (state == "pl" or dieus) and n_words(raw) < 25:
             state = "pl"
-            pls.append({"key": m[1].title().replace("Phụ Lục", "Phụ lục").replace("Số ", ""), "title": m[2], "lines": []})
+            pls.append(
+                {
+                    "key": m[1].title().replace("Phụ Lục", "Phụ lục").replace("Số ", ""),
+                    "title": m[2],
+                    "lines": [],
+                }
+            )
             # số La Mã giữ chữ hoa
             pls[-1]["key"] = re.sub(r"\b[IVXLC]+\b", lambda x: x[0].upper(), pls[-1]["key"], flags=re.I)
             continue
@@ -109,8 +142,11 @@ def parse_legal(path: Path, doc: dict, max_words: int = 350, min_words: int = 60
             continue
         if state == "sig":
             continue
-        if (m := R_DIEU.match(raw)) and (not dieus or int(re.match(r"\d+", m[1])[0]) == int(re.match(r"\d+", dieus[-1]["no"])[0]) + 1
-                                         or m[1].startswith(dieus[-1]["no"])):
+        if (m := R_DIEU.match(raw)) and (
+            not dieus
+            or int(re.match(r"\d+", m[1])[0]) == int(re.match(r"\d+", dieus[-1]["no"])[0]) + 1
+            or m[1].startswith(dieus[-1]["no"])
+        ):
             state = "dieu"
             dieu = {"no": m[1], "title": m[2], "chuong": chuong, "items": []}
             dieus.append(dieu)
@@ -155,8 +191,16 @@ def parse_legal(path: Path, doc: dict, max_words: int = 350, min_words: int = 60
         for i, g in enumerate(groups):
             keys = [k for k, _ in g if k]
             loc = f"Điều {d['no']}" + (f", Khoản {_range(keys)}" if keys and len(groups) > 1 else "")
-            chunks.append(_mk(doc, loc, d["title"], "\n".join(t for _, t in g),
-                              {"dieu": d["no"], "khoan": keys, "chuong": d["chuong"], "phu_luc": ""}, i))
+            chunks.append(
+                _mk(
+                    doc,
+                    loc,
+                    d["title"],
+                    "\n".join(t for _, t in g),
+                    {"dieu": d["no"], "khoan": keys, "chuong": d["chuong"], "phu_luc": ""},
+                    i,
+                )
+            )
     for p in pls if phu_luc else []:
         if not p["lines"]:
             continue
@@ -164,7 +208,16 @@ def parse_legal(path: Path, doc: dict, max_words: int = 350, min_words: int = 60
         for i, g in enumerate(_group([("", x) for x in p["lines"]], 180, 180)):
             body = "\n".join(t for _, t in g)
             if n_words(body) >= 12:
-                chunks.append(_mk(doc, p["key"], title, body, {"dieu": "", "khoan": [], "chuong": "", "phu_luc": p["key"]}, i))
+                chunks.append(
+                    _mk(
+                        doc,
+                        p["key"],
+                        title,
+                        body,
+                        {"dieu": "", "khoan": [], "chuong": "", "phu_luc": p["key"]},
+                        i,
+                    )
+                )
     return chunks
 
 
@@ -194,16 +247,23 @@ def parse_xml_table(path: Path, doc: dict, max_words: int = 350) -> list[dict]:
     rows: list[dict] = []
     with pdfplumber.open(str(path)) as pdf:
         for pg in pdf.pages:
-            heads = [(w["top"], w["text"]) for w in pg.extract_text_lines() if re.match(r"^Bảng \d+\. ", w["text"])]
+            heads = [
+                (w["top"], w["text"]) for w in pg.extract_text_lines() if re.match(r"^Bảng \d+\. ", w["text"])
+            ]
             tables = pg.find_tables()
-            overlap = any(x and garbled(x) for tb in tables for r in tb.extract() for x in r)  # trang có chữ in đè
+            overlap = any(
+                x and garbled(x) for tb in tables for r in tb.extract() for x in r
+            )  # trang có chữ in đè
             for tb in tables:
                 hs = [t for y, t in heads if y < tb.bbox[1] + 2]
                 if hs:
                     m = re.match(r"^(Bảng \d+)\. (.*)", hs[-1])
                     bang, ten_bang = m[1], m[2]
                 for r, row in zip(tb.extract(), tb.rows, strict=True):
-                    r = [_stream_text(pg, box) if x and box and garbled(x) else x for x, box in zip(r, row.cells, strict=True)]
+                    r = [
+                        _stream_text(pg, box) if x and box and garbled(x) else x
+                        for x, box in zip(r, row.cells, strict=True)
+                    ]
                     c = [clean((x or "")).strip() for x in r] + [""] * (6 - len(r))
                     code = c[1].replace("\n", "").replace(" ", "")
                     if c[0].lower() == "stt" or "Chỉ tiêu" in c[1]:
@@ -212,8 +272,19 @@ def parse_xml_table(path: Path, doc: dict, max_words: int = 350) -> list[dict]:
                         rows[-1]["dg"] += "\n" + c[4]
                         rows[-1]["sd"] += "\n" + c[5]
                         continue
-                    rows.append({"bang": bang, "ten": ten_bang, "stt": c[0], "code": code, "kieu": c[2].replace("\n", " "),
-                                 "kt": c[3].replace("\n", " "), "dg": c[4], "sd": c[5], "loi": overlap})
+                    rows.append(
+                        {
+                            "bang": bang,
+                            "ten": ten_bang,
+                            "stt": c[0],
+                            "code": code,
+                            "kieu": c[2].replace("\n", " "),
+                            "kt": c[3].replace("\n", " "),
+                            "dg": c[4],
+                            "sd": c[5],
+                            "loi": overlap,
+                        }
+                    )
     chunks: list[dict] = []
     buf: list[dict] = []
 
@@ -227,15 +298,33 @@ def parse_xml_table(path: Path, doc: dict, max_words: int = 350) -> list[dict]:
             return
         b = buf[0]
         stt = _range([r["stt"] for r in buf])
-        chunks.append(_mk(doc, f"{b['bang']}, chỉ tiêu {stt}", f"{b['ten']}: {', '.join(r['code'] for r in buf)}",
-                          "\n".join(text(r) for r in buf),
-                          {"dieu": "", "khoan": [], "chuong": "", "phu_luc": b["bang"], "chi_tieu": [r["code"] for r in buf],
-                           "can_doi_chieu": any(r["loi"] for r in buf)}, 0))
+        chunks.append(
+            _mk(
+                doc,
+                f"{b['bang']}, chỉ tiêu {stt}",
+                f"{b['ten']}: {', '.join(r['code'] for r in buf)}",
+                "\n".join(text(r) for r in buf),
+                {
+                    "dieu": "",
+                    "khoan": [],
+                    "chuong": "",
+                    "phu_luc": b["bang"],
+                    "chi_tieu": [r["code"] for r in buf],
+                    "can_doi_chieu": any(r["loi"] for r in buf),
+                },
+                0,
+            )
+        )
         buf.clear()
 
     for r in rows:
         w = n_words(text(r))
-        if buf and (buf[0]["bang"] != r["bang"] or w >= 35 or n_words(text(buf[-1])) >= 35 or sum(n_words(text(x)) for x in buf) + w > 140):
+        if buf and (
+            buf[0]["bang"] != r["bang"]
+            or w >= 35
+            or n_words(text(buf[-1])) >= 35
+            or sum(n_words(text(x)) for x in buf) + w > 140
+        ):
             flush()
         buf.append(r)
     flush()

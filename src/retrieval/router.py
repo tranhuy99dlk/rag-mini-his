@@ -1,4 +1,5 @@
 """Định tuyến truy vấn theo luật: A (thao tác phần mềm) | B (pháp quy, BHYT) | AB (lai) | auto (không rõ)."""
+
 from __future__ import annotations
 
 import re
@@ -27,7 +28,9 @@ def route(question: str) -> tuple[str, dict]:
     q = nfc(question)
     a = sorted({m[0].lower() for m in RX_A.finditer(q)})
     b = sorted({m[0].lower() for m in RX_B.finditer(q)})
-    fields = _XML_FIELD.findall(q)  # trường XML: Bộ 2 (kho A) có bản mới hơn bảng QĐ 130 trong kho B, nên tìm cả hai
+    fields = _XML_FIELD.findall(
+        q
+    )  # trường XML: Bộ 2 (kho A) có bản mới hơn bảng QĐ 130 trong kho B, nên tìm cả hai
     a += fields
     b += [f"{k}:{n}" for k, n, _ in doc_refs(q)] + fields
     r = "AB" if a and b else "A" if a else "B" if b else "auto"

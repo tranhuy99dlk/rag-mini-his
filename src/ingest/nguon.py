@@ -2,6 +2,7 @@
 
 Tài liệu chỉ được dùng khi: đã duyệt (su_dung = co), có file, và đang có hiệu lực tại ngày hỏi.
 """
+
 from __future__ import annotations
 
 import csv
@@ -14,13 +15,39 @@ from pathlib import Path
 from src.common.config import ROOT
 from src.common.text_norm import DOC_NO, canon_doc_no, clean, strip_accents
 
-SO = ROOT / "data/registry/nguon.csv"      # sổ nguồn
-KHO = ROOT / "data/nguon"                  # file nhập từ trang web, không commit
-AN_TEN = KHO / "an_ten.txt"                # tên cần ẩn, không commit
+SO = ROOT / "data/registry/nguon.csv"  # sổ nguồn
+KHO = ROOT / "data/nguon"  # file nhập từ trang web, không commit
+AN_TEN = KHO / "an_ten.txt"  # tên cần ẩn, không commit
 
-COT = ["id", "kho", "don_vi", "so_van_ban", "ten_van_ban", "loai_van_ban", "co_quan_ban_hanh", "phien_ban", "ngay_ky", "ngay_hieu_luc",
-       "ngay_het_hieu_luc", "trang_thai_hieu_luc", "thay_the_cho", "bi_thay_the_boi", "sua_doi_cho", "sua_doi_boi", "file", "kieu_nap", "su_dung",
-       "sha256", "ten_goc", "ngay_nhap", "can_cu_hieu_luc", "url_nguon", "nguoi_kiem_tra", "ngay_kiem_tra", "ghi_chu"]
+COT = [
+    "id",
+    "kho",
+    "don_vi",
+    "so_van_ban",
+    "ten_van_ban",
+    "loai_van_ban",
+    "co_quan_ban_hanh",
+    "phien_ban",
+    "ngay_ky",
+    "ngay_hieu_luc",
+    "ngay_het_hieu_luc",
+    "trang_thai_hieu_luc",
+    "thay_the_cho",
+    "bi_thay_the_boi",
+    "sua_doi_cho",
+    "sua_doi_boi",
+    "file",
+    "kieu_nap",
+    "su_dung",
+    "sha256",
+    "ten_goc",
+    "ngay_nhap",
+    "can_cu_hieu_luc",
+    "url_nguon",
+    "nguoi_kiem_tra",
+    "ngay_kiem_tra",
+    "ghi_chu",
+]
 NGAY = ("ngay_ky", "ngay_hieu_luc", "ngay_het_hieu_luc", "ngay_kiem_tra", "ngay_nhap")
 TRANG_THAI = {"", "con_hieu_luc", "het_hieu_luc", "het_hieu_luc_mot_phan", "chua_hieu_luc"}
 SU_DUNG = {"co", "cho_duyet", "khong"}
@@ -60,7 +87,9 @@ def kiem(r: dict, dong: str = "") -> None:
         raise LoiSo(ten + "ghi hết hiệu lực thì phải có ngày hết hiệu lực")
     if r["su_dung"] == "co" and r["file"] and not a and r["loai_van_ban"] != "HDSD":
         raise LoiSo(ten + "phải có ngày hiệu lực thì mới dùng được")
-    if canon_doc_no(r["so_van_ban"]) in {canon_doc_no(x) for x in tach(r["thay_the_cho"]) + tach(r["sua_doi_cho"])}:
+    if canon_doc_no(r["so_van_ban"]) in {
+        canon_doc_no(x) for x in tach(r["thay_the_cho"]) + tach(r["sua_doi_cho"])
+    }:
         raise LoiSo(ten + "không thể thay thế hoặc sửa đổi chính nó")
 
 
@@ -99,8 +128,15 @@ def doc_so(path: Path | None = None) -> list[dict]:
         for so in tach(moi["thay_the_cho"]):
             k = canon_doc_no(so)
             if k not in by:  # văn bản cũ chưa có trong sổ: thêm dòng tạm để trợ lý biết nó đã bị thay
-                by[k] = dict.fromkeys(COT, "") | {"kho": moi["kho"], "don_vi": moi["don_vi"], "so_van_ban": so, "su_dung": "co", "key": k,
-                                                  "da_kiem_tra": False, "ghi_chu": "Suy ra từ văn bản thay thế"}
+                by[k] = dict.fromkeys(COT, "") | {
+                    "kho": moi["kho"],
+                    "don_vi": moi["don_vi"],
+                    "so_van_ban": so,
+                    "su_dung": "co",
+                    "key": k,
+                    "da_kiem_tra": False,
+                    "ghi_chu": "Suy ra từ văn bản thay thế",
+                }
                 rows.append(by[k])
             cu = by[k]
             cu["bi_thay_the_boi"] = cu["bi_thay_the_boi"] or moi["so_van_ban"]
@@ -158,8 +194,29 @@ def an_ten(s: str, ds: list[tuple[str, str]]) -> str:
 # ------------------------------------------------------------------ nhận biết thông tin trong file
 _NG = r"(?:ngày\s+)?(\d{1,2})\s*(?:tháng|/|-)\s*(\d{1,2})\s*(?:năm|/|-)\s*(\d{4})"
 _NAY = r"(?:thông tư|nghị định|quyết định|luật|nghị quyết|quy trình|quy chế|quy định|hướng dẫn|tài liệu|văn bản) này"
-_LOAI = ("Thông tư liên tịch", "Thông tư", "Nghị định", "Quyết định", "Nghị quyết", "Chỉ thị", "Công văn", "Luật", "Quy trình", "Quy chế", "Hướng dẫn", "Kế hoạch")
-_CQ = (("QH", "Quốc hội"), ("NĐ-CP", "Chính phủ"), ("BYT", "Bộ Y tế"), ("BTC", "Bộ Tài chính"), ("BHXH", "BHXH Việt Nam"), ("TTg", "Thủ tướng Chính phủ"), ("BNV", "Bộ Nội vụ"))
+_LOAI = (
+    "Thông tư liên tịch",
+    "Thông tư",
+    "Nghị định",
+    "Quyết định",
+    "Nghị quyết",
+    "Chỉ thị",
+    "Công văn",
+    "Luật",
+    "Quy trình",
+    "Quy chế",
+    "Hướng dẫn",
+    "Kế hoạch",
+)
+_CQ = (
+    ("QH", "Quốc hội"),
+    ("NĐ-CP", "Chính phủ"),
+    ("BYT", "Bộ Y tế"),
+    ("BTC", "Bộ Tài chính"),
+    ("BHXH", "BHXH Việt Nam"),
+    ("TTg", "Thủ tướng Chính phủ"),
+    ("BNV", "Bộ Nội vụ"),
+)
 
 
 def _iso(m: re.Match | None) -> str:
@@ -178,7 +235,11 @@ def doan_thong_tin(ten_file: str, dong: list[str]) -> dict:
     m = re.search(r"Số\s*:?\s*(" + DOC_NO.pattern[2:-2] + ")", dau)
     so = m[1] if m else ""
     if not so and (m := re.match(r"(\d{1,5})[_\- ](\d{4})?[_\- ]?((?:TT|QĐ|QD|NĐ|ND)[-_][A-ZĐ]{2,6})", stem)):
-        so = f"{m[1]}/" + (f"{m[2]}/" if m[2] else "") + m[3].replace("_", "-").replace("QD", "QĐ").replace("ND", "NĐ")
+        so = (
+            f"{m[1]}/"
+            + (f"{m[2]}/" if m[2] else "")
+            + m[3].replace("_", "-").replace("QD", "QĐ").replace("ND", "NĐ")
+        )
     noi_bo = re.search(r"Mã (?:số|hiệu|tài liệu)(?: tài liệu)?\s*:\s*([A-ZĐ]{2,}[.\-][\w.\-/ ]{1,30})", dau)
     if noi_bo:
         r |= {"kho": "A", "kieu_nap": "don_vi", "so_van_ban": re.sub(r"\s+", "", noi_bo[1].split("\n")[0])}
@@ -193,7 +254,10 @@ def doan_thong_tin(ten_file: str, dong: list[str]) -> dict:
         luu_y.append("Có bảng trường XML; xem thử nội dung trước khi duyệt vì bảng có thể đọc lệch cột")
     if "loai_van_ban" not in r:
         cap = [x for x in dong[:60] if x.isupper()]
-        r["loai_van_ban"] = next((lo for lo in _LOAI for x in cap if x.lower().startswith(lo.lower())), "Quy trình" if noi_bo else "Tài liệu")
+        r["loai_van_ban"] = next(
+            (lo for lo in _LOAI for x in cap if x.lower().startswith(lo.lower())),
+            "Quy trình" if noi_bo else "Tài liệu",
+        )
     r["co_quan_ban_hanh"] = next((n for k, n in _CQ if k in r["so_van_ban"]), "") if r["kho"] == "B" else ""
     r["ten_van_ban"] = _ten(stem, dong, r)
     if m := re.search(r"(?:Lần ban hành|Phiên bản|Version)\s*:?\s*v?([\d.]+)", dau, re.I):
@@ -215,17 +279,33 @@ def doan_thong_tin(ten_file: str, dong: list[str]) -> dict:
     # quan hệ
     minh, thay, sua = canon_doc_no(r["so_van_ban"]), [], []
     for i, x in enumerate(dong):
-        if re.search(r"hết hiệu lực|thay thế|bãi bỏ", x, re.I) and re.search(_NAY + r"|kể từ ngày", x, re.I) and not re.search(r"một phần|một số (?:điều|khoản)|trường hợp|dẫn chiếu", x, re.I):
-            for y in [x] + dong[i + 1:i + 12]:
+        if (
+            re.search(r"hết hiệu lực|thay thế|bãi bỏ", x, re.I)
+            and re.search(_NAY + r"|kể từ ngày", x, re.I)
+            and not re.search(r"một phần|một số (?:điều|khoản)|trường hợp|dẫn chiếu", x, re.I)
+        ):
+            for y in [x] + dong[i + 1 : i + 12]:
                 if y is not x and not re.match(r"[a-zđ]\)|[-–+]|\d\)", y):
                     break
-                if re.search(r"(?:Điều|Khoản|Điểm|Phụ lục|Mẫu|Chương|cụm từ|nội dung)\b", y[: (m.start() if (m := DOC_NO.search(y)) else 0)], re.I) and y is not x:
+                if (
+                    re.search(
+                        r"(?:Điều|Khoản|Điểm|Phụ lục|Mẫu|Chương|cụm từ|nội dung)\b",
+                        y[: (m.start() if (m := DOC_NO.search(y)) else 0)],
+                        re.I,
+                    )
+                    and y is not x
+                ):
                     luu_y += [f"Có thể chỉ hết hiệu lực một phần: {z[0]}" for z in DOC_NO.finditer(y)]
                     continue
                 thay += [z[0] for z in DOC_NO.finditer(y)]
     if re.search(r"sửa đổi|bổ sung", r["ten_van_ban"], re.I):
         sua = [z[0] for z in DOC_NO.finditer(r["ten_van_ban"])]
-    lk = lambda ds, bo=(): "; ".join({canon_doc_no(z): z for z in ds if canon_doc_no(z) != minh and canon_doc_no(z) not in bo}.values())  # noqa: E731
+
+    def lk(ds, bo=()):
+        return "; ".join(
+            {canon_doc_no(z): z for z in ds if canon_doc_no(z) != minh and canon_doc_no(z) not in bo}.values()
+        )
+
     r["thay_the_cho"] = lk(thay)
     r["sua_doi_cho"] = lk(sua, {canon_doc_no(z) for z in thay})
     r["ghi_chu"] = ". ".join(luu_y)
@@ -237,14 +317,19 @@ def _ten(stem: str, dong: list[str], r: dict) -> str:
         for i, x in enumerate(dong[:60]):
             if x.strip().lower() == r["loai_van_ban"].lower():
                 t = []
-                for y in dong[i + 1:i + 6]:
+                for y in dong[i + 1 : i + 6]:
                     if re.match(r"Căn cứ|BỘ TRƯỞNG|CHÍNH PHỦ|QUỐC HỘI|Theo đề nghị", y):
                         break
                     t.append(y)
                 if t:
                     s = " ".join(t)
                     return (s.capitalize() if s.isupper() else s)[:240]
-    s = re.sub(r"^\W*" + r"[\W_]*".join(re.escape(w) for w in re.findall(r"\w+", r["so_van_ban"])) + r"[\W_]*", "", stem, flags=re.I)
+    s = re.sub(
+        r"^\W*" + r"[\W_]*".join(re.escape(w) for w in re.findall(r"\w+", r["so_van_ban"])) + r"[\W_]*",
+        "",
+        stem,
+        flags=re.I,
+    )
     return (s[:1].upper() + s[1:] if s else stem)[:240]
 
 

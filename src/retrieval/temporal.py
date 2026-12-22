@@ -1,4 +1,5 @@
 """Hiệu lực văn bản: lọc theo ngày tra cứu (P5) và phát hiện dẫn chiếu tới văn bản đã hết hiệu lực."""
+
 from __future__ import annotations
 
 from datetime import date
@@ -9,7 +10,9 @@ from src.common.text_norm import canon_doc_no, full_doc_numbers
 def in_force(meta: dict, as_of: date) -> bool:
     """Văn bản (và đoạn) có hiệu lực tại ngày as_of. ngay_het_hieu_luc là ngày ĐẦU TIÊN không còn hiệu lực."""
     iso = as_of.isoformat()
-    if meta.get("loai_van_ban") == "HDSD" and not meta.get("ngay_hieu_luc"):  # hướng dẫn phần mềm đi theo phiên bản, không có ngày hiệu lực
+    if meta.get("loai_van_ban") == "HDSD" and not meta.get(
+        "ngay_hieu_luc"
+    ):  # hướng dẫn phần mềm đi theo phiên bản, không có ngày hiệu lực
         return not (meta.get("ngay_het_hieu_luc") and meta["ngay_het_hieu_luc"] <= iso)
     if meta.get("trang_thai_hieu_luc") == "het_hieu_luc" and not meta.get("ngay_het_hieu_luc"):
         return False
@@ -47,9 +50,19 @@ class Registry:
         out = []
         for k in full_doc_numbers(text):
             r = self.by_key.get(k)
-            if r and k not in exclude and r.get("ngay_het_hieu_luc") and r["ngay_het_hieu_luc"] <= as_of.isoformat():
+            if (
+                r
+                and k not in exclude
+                and r.get("ngay_het_hieu_luc")
+                and r["ngay_het_hieu_luc"] <= as_of.isoformat()
+            ):
                 s = self.successor(k, as_of)
-                out.append({"so_van_ban": r["so_van_ban"], "het_tu": r["ngay_het_hieu_luc"],
-                            "thay_boi": s["so_van_ban"] if s else r.get("bi_thay_the_boi", ""),
-                            "co_trong_kho": bool(s and s.get("file"))})
+                out.append(
+                    {
+                        "so_van_ban": r["so_van_ban"],
+                        "het_tu": r["ngay_het_hieu_luc"],
+                        "thay_boi": s["so_van_ban"] if s else r.get("bi_thay_the_boi", ""),
+                        "co_trong_kho": bool(s and s.get("file")),
+                    }
+                )
         return out

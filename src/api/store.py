@@ -1,4 +1,5 @@
 """Nhật ký hỏi đáp và phản hồi (SQLite). Không lưu danh tính; câu hỏi chỉ lưu bản đã che PII."""
+
 from __future__ import annotations
 
 import json
@@ -33,16 +34,37 @@ class Store:
     def add(self, r: dict, session: str, dept: str, screen: str, versions: tuple[str, str, str]) -> str:
         lid = uuid.uuid4().hex
         with closing(self._c()) as c:
-            c.execute(f"INSERT INTO qa_log VALUES({','.join('?' * 18)})",
-                      (lid, datetime.now().isoformat(timespec="seconds"), session, dept, screen, r["question"], int(bool(r["pii"])), r["route"], r["as_of_date"], json.dumps(r["retrieved"], ensure_ascii=False),
-                       json.dumps([x["label"] for x in r["citations"]], ensure_ascii=False), r["answer"], int(r["refused"]), r["refuse_reason"], r["latency_ms"], *versions))
+            c.execute(
+                f"INSERT INTO qa_log VALUES({','.join('?' * 18)})",
+                (
+                    lid,
+                    datetime.now().isoformat(timespec="seconds"),
+                    session,
+                    dept,
+                    screen,
+                    r["question"],
+                    int(bool(r["pii"])),
+                    r["route"],
+                    r["as_of_date"],
+                    json.dumps(r["retrieved"], ensure_ascii=False),
+                    json.dumps([x["label"] for x in r["citations"]], ensure_ascii=False),
+                    r["answer"],
+                    int(r["refused"]),
+                    r["refuse_reason"],
+                    r["latency_ms"],
+                    *versions,
+                ),
+            )
             c.commit()
         return lid
 
     def feedback(self, log_id: str, rating: str) -> bool:
         with closing(self._c()) as c:
             try:
-                c.execute("INSERT OR REPLACE INTO feedback VALUES(?,?,?)", (log_id, rating, datetime.now().isoformat(timespec="seconds")))
+                c.execute(
+                    "INSERT OR REPLACE INTO feedback VALUES(?,?,?)",
+                    (log_id, rating, datetime.now().isoformat(timespec="seconds")),
+                )
                 c.commit()
                 return True
             except sqlite3.IntegrityError:
@@ -50,6 +72,9 @@ class Store:
 
     def purge(self, days: int) -> int:
         with closing(self._c()) as c:
-            n = c.execute("DELETE FROM qa_log WHERE created_at<?", ((datetime.now() - timedelta(days=days)).isoformat(),)).rowcount
+            n = c.execute(
+                "DELETE FROM qa_log WHERE created_at<?",
+                ((datetime.now() - timedelta(days=days)).isoformat(),),
+            ).rowcount
             c.commit()
             return n

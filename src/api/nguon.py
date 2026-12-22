@@ -1,4 +1,5 @@
 """API quản lý nguồn tài liệu: nhập thư mục, xem lại, duyệt, ngừng dùng, áp dụng vào trợ lý. Không gọi mã của Mini-HIS."""
+
 from __future__ import annotations
 
 import hashlib
@@ -18,8 +19,22 @@ from src.ingest import nguon, run
 router = APIRouter()
 KHOA = threading.Lock()
 MAX_FILE = 80 * 1024 * 1024
-SUA_DUOC = ("kho", "don_vi", "so_van_ban", "ten_van_ban", "loai_van_ban", "co_quan_ban_hanh", "phien_ban", "ngay_ky", "ngay_hieu_luc", "ngay_het_hieu_luc",
-            "thay_the_cho", "sua_doi_cho", "kieu_nap", "ghi_chu")
+SUA_DUOC = (
+    "kho",
+    "don_vi",
+    "so_van_ban",
+    "ten_van_ban",
+    "loai_van_ban",
+    "co_quan_ban_hanh",
+    "phien_ban",
+    "ngay_ky",
+    "ngay_hieu_luc",
+    "ngay_het_hieu_luc",
+    "thay_the_cho",
+    "sua_doi_cho",
+    "kieu_nap",
+    "ghi_chu",
+)
 
 
 def _bao_ve(x_nguon: str = Header("")) -> None:
@@ -64,16 +79,35 @@ def danh_sach(request: Request, don_vi: str = "", ngay: date | None = None):
     cfg = request.app.state.cfg
     u, d = _don_vi(request, don_vi or cfg["kb_profile"]), ngay or date.today()
     man = request.app.state.manifest(u)
-    trong_kho, loi = {x["id"]: x["chunks"] for x in man.get("nguon", [])}, {x["id"]: x["loi"] for x in man.get("loi", [])}
+    trong_kho, loi = (
+        {x["id"]: x["chunks"] for x in man.get("nguon", [])},
+        {x["id"]: x["loi"] for x in man.get("loi", [])},
+    )
     out = []
     for r in nguon.doc_so():
         if r["kho"] == "A" and r["don_vi"] not in (u, "chung"):
             continue
         tt, con = nguon.tinh_trang(r, d)
-        out.append({k: r[k] for k in nguon.COT if k != "sha256"} | {"tinh_trang": tt, "con_lai": con, "so_doan": trong_kho.get(r["id"], 0), "loi": loi.get(r["id"], ""),
-                                                                   "da_kiem_tra": r["da_kiem_tra"], "co_file": bool(r["file"]) and (ROOT / r["file"]).exists()})
-    return {"don_vi": u, "ds_don_vi": cfg["don_vi"], "ngay": d.isoformat(), "nguon": out, "kb_version": man.get("kb_version", ""), "can_ap_dung": man.get("ma_so_nguon") != nguon.ma_so_nguon(),
-            "an_ten": nguon.AN_TEN.read_text(encoding="utf-8") if nguon.AN_TEN.exists() else ""}
+        out.append(
+            {k: r[k] for k in nguon.COT if k != "sha256"}
+            | {
+                "tinh_trang": tt,
+                "con_lai": con,
+                "so_doan": trong_kho.get(r["id"], 0),
+                "loi": loi.get(r["id"], ""),
+                "da_kiem_tra": r["da_kiem_tra"],
+                "co_file": bool(r["file"]) and (ROOT / r["file"]).exists(),
+            }
+        )
+    return {
+        "don_vi": u,
+        "ds_don_vi": cfg["don_vi"],
+        "ngay": d.isoformat(),
+        "nguon": out,
+        "kb_version": man.get("kb_version", ""),
+        "can_ap_dung": man.get("ma_so_nguon") != nguon.ma_so_nguon(),
+        "an_ten": nguon.AN_TEN.read_text(encoding="utf-8") if nguon.AN_TEN.exists() else "",
+    }
 
 
 def _nhap_mot(rows: list[dict], u: str, duong_dan: str, data: bytes) -> dict:
@@ -82,11 +116,16 @@ def _nhap_mot(rows: list[dict], u: str, duong_dan: str, data: bytes) -> dict:
     if ten.startswith((".", "~$")):
         return kq | {"ket_qua": "bo_qua", "ly_do": ""}
     if not any(ten.lower().endswith(x) for x in nguon.DUOI):
-        return kq | {"ket_qua": "khong_doc", "ly_do": "chỉ đọc được .docx, .pdf, .md, .txt; file .doc hãy lưu lại thành .docx"}
+        return kq | {
+            "ket_qua": "khong_doc",
+            "ly_do": "chỉ đọc được .docx, .pdf, .md, .txt; file .doc hãy lưu lại thành .docx",
+        }
     if len(data) > MAX_FILE:
         return kq | {"ket_qua": "khong_doc", "ly_do": "file quá lớn (trên 80 MB)"}
     sha = hashlib.sha256(data).hexdigest()
-    if cu := next((r for r in rows if r["sha256"] == sha and (r["kho"] == "B" or r["don_vi"] in (u, "chung"))), None):
+    if cu := next(
+        (r for r in rows if r["sha256"] == sha and (r["kho"] == "B" or r["don_vi"] in (u, "chung"))), None
+    ):
         return kq | {"ket_qua": "da_co", "ly_do": f"trùng nội dung với {cu['so_van_ban']}"}
     nguon.KHO.mkdir(parents=True, exist_ok=True)
     p = nguon.KHO / f"{sha[:8]}-{nguon.ten_an_toan(ten)}"
@@ -99,38 +138,90 @@ def _nhap_mot(rows: list[dict], u: str, duong_dan: str, data: bytes) -> dict:
         n = dv.dem_chua_chot(p)
     except Exception as e:
         p.unlink(missing_ok=True)
-        return kq | {"ket_qua": "khong_doc", "ly_do": str(e)[:200] if isinstance(e, dv.KhongDocDuoc) else f"không mở được file ({type(e).__name__})"}
+        return kq | {
+            "ket_qua": "khong_doc",
+            "ly_do": str(e)[:200]
+            if isinstance(e, dv.KhongDocDuoc)
+            else f"không mở được file ({type(e).__name__})",
+        }
     r = dict.fromkeys(nguon.COT, "") | tt
     an = nguon.ds_an_ten()
     r["ten_van_ban"] = nguon.an_ten(r["ten_van_ban"], an)
     if n:
-        r["ghi_chu"] = ". ".join(filter(None, [r["ghi_chu"], f"Có {n} chỗ chưa chốt; hỏi vào các chỗ này trợ lý sẽ trả lời không biết"]))
+        r["ghi_chu"] = ". ".join(
+            filter(
+                None,
+                [r["ghi_chu"], f"Có {n} chỗ chưa chốt; hỏi vào các chỗ này trợ lý sẽ trả lời không biết"],
+            )
+        )
     # trùng số hiệu: file cho một dòng đang thiếu file, hoặc bản mới của tài liệu đã có
     trung = next((x for x in rows if canon_doc_no(x["so_van_ban"]) == canon_doc_no(r["so_van_ban"])), None)
     if trung and not trung["file"]:
-        trung |= {"file": str(p.relative_to(ROOT)) if p.is_relative_to(ROOT) else str(p), "sha256": sha, "ten_goc": nguon.an_ten(duong_dan, an), "ngay_nhap": date.today().isoformat(), "su_dung": "cho_duyet", "kieu_nap": r["kieu_nap"] or trung["kieu_nap"]}
-        for k in ("ten_van_ban", "ngay_ky", "ngay_hieu_luc", "can_cu_hieu_luc", "thay_the_cho", "sua_doi_cho"):
+        trung |= {
+            "file": str(p.relative_to(ROOT)) if p.is_relative_to(ROOT) else str(p),
+            "sha256": sha,
+            "ten_goc": nguon.an_ten(duong_dan, an),
+            "ngay_nhap": date.today().isoformat(),
+            "su_dung": "cho_duyet",
+            "kieu_nap": r["kieu_nap"] or trung["kieu_nap"],
+        }
+        for k in (
+            "ten_van_ban",
+            "ngay_ky",
+            "ngay_hieu_luc",
+            "can_cu_hieu_luc",
+            "thay_the_cho",
+            "sua_doi_cho",
+        ):
             trung[k] = trung[k] or r[k]
-        return kq | {"ket_qua": "bo_sung", "ly_do": f"bổ sung file cho {trung['so_van_ban']} đang thiếu", "id": trung["id"]}
+        return kq | {
+            "ket_qua": "bo_sung",
+            "ly_do": f"bổ sung file cho {trung['so_van_ban']} đang thiếu",
+            "id": trung["id"],
+        }
     if trung:
         goc, i = r["so_van_ban"], 2
         r["thay_the_cho"] = "; ".join(nguon.tach(r["thay_the_cho"]) + [trung["so_van_ban"]])
-        ung = f"{goc} (bản {r['phien_ban']})" if r["phien_ban"] and r["phien_ban"] != trung["phien_ban"] else f"{goc} (bản 2)"
+        ung = (
+            f"{goc} (bản {r['phien_ban']})"
+            if r["phien_ban"] and r["phien_ban"] != trung["phien_ban"]
+            else f"{goc} (bản 2)"
+        )
         while any(canon_doc_no(x["so_van_ban"]) == canon_doc_no(ung) for x in rows):
             i += 1
             ung = f"{goc} (bản {i})"
         r["so_van_ban"] = ung
-    r |= {"id": hashlib.sha256(f"{sha}{u}".encode()).hexdigest()[:10], "don_vi": "chung" if r["kho"] == "B" else u, "file": str(p.relative_to(ROOT)) if p.is_relative_to(ROOT) else str(p),
-          "sha256": sha, "ten_goc": nguon.an_ten(duong_dan, an), "ngay_nhap": date.today().isoformat(), "su_dung": "cho_duyet"}
+    r |= {
+        "id": hashlib.sha256(f"{sha}{u}".encode()).hexdigest()[:10],
+        "don_vi": "chung" if r["kho"] == "B" else u,
+        "file": str(p.relative_to(ROOT)) if p.is_relative_to(ROOT) else str(p),
+        "sha256": sha,
+        "ten_goc": nguon.an_ten(duong_dan, an),
+        "ngay_nhap": date.today().isoformat(),
+        "su_dung": "cho_duyet",
+    }
     rows.append(r)
-    return kq | {"ket_qua": "moi", "ly_do": f"đề nghị thay cho {trung['so_van_ban']}" if trung else "", "id": r["id"]}
+    return kq | {
+        "ket_qua": "moi",
+        "ly_do": f"đề nghị thay cho {trung['so_van_ban']}" if trung else "",
+        "id": r["id"],
+    }
 
 
 @router.post("/api/nguon/nhap")
-async def nhap(request: Request, don_vi: str = Form(...), files: list[UploadFile] = File(...), paths: list[str] = Form([]), x_nguon: str = Header("")):
+async def nhap(
+    request: Request,
+    don_vi: str = Form(...),
+    files: list[UploadFile] = File(...),
+    paths: list[str] = Form([]),
+    x_nguon: str = Header(""),
+):
     _bao_ve(x_nguon)
     u = _don_vi(request, don_vi)
-    data = [(paths[i] if i < len(paths) else (f.filename or ""), await f.read(MAX_FILE + 1)) for i, f in enumerate(files)]
+    data = [
+        (paths[i] if i < len(paths) else (f.filename or ""), await f.read(MAX_FILE + 1))
+        for i, f in enumerate(files)
+    ]
 
     def lam():
         with KHOA:
@@ -160,7 +251,11 @@ def sua(id_: str, b: Sua, x_nguon: str = Header("")):
         if r["kho"] == "B":
             r["don_vi"] = "chung"
         if "ngay_het_hieu_luc" in b.du_lieu:  # trạng thái suy ra từ ngày, tránh hai chỗ nói khác nhau
-            r["trang_thai_hieu_luc"] = r["trang_thai_hieu_luc"] if r["trang_thai_hieu_luc"] == "het_hieu_luc_mot_phan" and not r["ngay_het_hieu_luc"] else ""
+            r["trang_thai_hieu_luc"] = (
+                r["trang_thai_hieu_luc"]
+                if r["trang_thai_hieu_luc"] == "het_hieu_luc_mot_phan" and not r["ngay_het_hieu_luc"]
+                else ""
+            )
         if b.duyet:
             _duyet(r, b.nguoi_duyet)
         _luu(rows)
@@ -234,8 +329,13 @@ def xem(id_: str, request: Request):
         got = run.doc_mot(r, request.app.state.cfg)
     except Exception as e:
         raise HTTPException(422, str(e)[:200]) from e
-    return {"so_van_ban": r["so_van_ban"], "ten_van_ban": r["ten_van_ban"], "so_doan": len(got), "chua_chot": sum(c["content"].count(dv.CHUA_CHOT) for c in got),
-            "doan": [{"label": c["citation_label"], "content": c["content"]} for c in got[:80]]}
+    return {
+        "so_van_ban": r["so_van_ban"],
+        "ten_van_ban": r["ten_van_ban"],
+        "so_doan": len(got),
+        "chua_chot": sum(c["content"].count(dv.CHUA_CHOT) for c in got),
+        "doan": [{"label": c["citation_label"], "content": c["content"]} for c in got[:80]],
+    }
 
 
 class AnTen(BaseModel):
@@ -251,7 +351,10 @@ def dat_an_ten(b: AnTen, x_nguon: str = Header("")):
         an, rows = nguon.ds_an_ten(), nguon.doc_tho()
         for r in rows:
             if r["kho"] == "A":
-                r["ten_van_ban"], r["ten_goc"] = nguon.an_ten(r["ten_van_ban"], an), nguon.an_ten(r["ten_goc"], an)
+                r["ten_van_ban"], r["ten_goc"] = (
+                    nguon.an_ten(r["ten_van_ban"], an),
+                    nguon.an_ten(r["ten_goc"], an),
+                )
         _luu(rows)
     return {"ok": True}
 
@@ -262,7 +365,9 @@ def ap_dung(request: Request, x_nguon: str = Header("")):
     _bao_ve(x_nguon)
     st = request.app.state
     with KHOA:
-        co = {r["don_vi"] for r in nguon.doc_so() if r["kho"] == "A" and r["file"] and r["su_dung"] == "co"} - {"chung"}
+        co = {
+            r["don_vi"] for r in nguon.doc_so() if r["kho"] == "A" and r["file"] and r["su_dung"] == "co"
+        } - {"chung"}
         out = {}
         for u in [u for u in st.cfg["don_vi"] if u in co or u == st.cfg["kb_profile"]]:
             try:

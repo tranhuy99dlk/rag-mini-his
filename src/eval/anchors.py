@@ -1,4 +1,5 @@
 """Nhãn nguồn chuẩn ↔ chunk. Nhãn gắn với quy trình / điều khoản nên không đổi khi đổi cách cắt chunk."""
+
 from __future__ import annotations
 
 from src.common.text_norm import canon_doc_no

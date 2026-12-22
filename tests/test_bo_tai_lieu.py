@@ -1,4 +1,5 @@
 """Hai bộ tài liệu khớp với bảng dữ liệu, và trợ lý không trả lời theo bảng XML cũ mà không cảnh báo."""
+
 import csv
 import re
 
@@ -29,7 +30,12 @@ def test_signing_table_matches_document():
 def test_xml_table_matches_document():
     t = (D / "BO_2_KIEM_TRA_HO_SO_XML.md").read_text(encoding="utf-8")
     rows = _csv("truong_xml.csv")
-    assert {b: sum(r["bang"] == b for r in rows) for b in ("Bảng 1", "Bảng 2", "Bảng 3", "Bảng 4")} == {"Bảng 1": 68, "Bảng 2": 39, "Bảng 3": 47, "Bảng 4": 12}
+    assert {b: sum(r["bang"] == b for r in rows) for b in ("Bảng 1", "Bảng 2", "Bảng 3", "Bảng 4")} == {
+        "Bảng 1": 68,
+        "Bảng 2": 39,
+        "Bảng 3": 47,
+        "Bảng 4": 12,
+    }
     for r in rows:
         dai = "không giới hạn" if r["do_dai"] == "n" else r["do_dai"]
         assert f"| {r['truong']} | {r['stt']} | {r['kieu']}, {dai} |" in t, r
@@ -42,8 +48,12 @@ def test_all_references_between_sets_exist():
 
 def test_changed_xml_field_never_answered_silently(bot):
     """Đoạn trích lấy từ bảng cũ thì phải cảnh báo trường đã đổi."""
-    for f, q in (("MA_LOAI_KCB", "MA_LOAI_KCB ghi mã loại hình khám chữa bệnh thế nào?"), ("MUC_HUONG", "Trường MUC_HUONG ghi mức hưởng BHYT thế nào?"),
-                 ("GIA_TRI", "Bảng 4 GIA_TRI ghi giá trị chỉ số xét nghiệm ra sao?"), ("MA_NGHE_NGHIEP", "130/QĐ-BYT quy định MA_NGHE_NGHIEP thế nào?")):
+    for f, q in (
+        ("MA_LOAI_KCB", "MA_LOAI_KCB ghi mã loại hình khám chữa bệnh thế nào?"),
+        ("MUC_HUONG", "Trường MUC_HUONG ghi mức hưởng BHYT thế nào?"),
+        ("GIA_TRI", "Bảng 4 GIA_TRI ghi giá trị chỉ số xét nghiệm ra sao?"),
+        ("MA_NGHE_NGHIEP", "130/QĐ-BYT quy định MA_NGHE_NGHIEP thế nào?"),
+    ):
         r = bot.ask(q)
         assert any(c["kho"] == "B" for c in r["citations"]), q
         assert any(f in w and "đã đổi" in w for w in r["warnings"]), q

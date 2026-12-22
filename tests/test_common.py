@@ -9,14 +9,21 @@ def test_doc_numbers():
 
 
 def test_pii_scrubbed():
-    q, k = scrub("Bệnh nhân Nguyễn Văn An sinh 12/3/1980 thẻ GD4444444444444 sđt 0905123456 CCCD 044080001234 không chốt được")
+    q, k = scrub(
+        "Bệnh nhân Nguyễn Văn An sinh 12/3/1980 thẻ GD4444444444444 sđt 0905123456 CCCD 044080001234 không chốt được"
+    )
     for x in ("Nguyễn Văn An", "12/3/1980", "4444444444", "0905123456", "044080001234"):
         assert x not in q
     assert {"ho_ten", "ngay_sinh", "the_bhyt"} <= set(k) and "không chốt được" in q
 
 
 def test_pii_keeps_domain_text():
-    for s in ("Bảng kê báo BK-03 theo 130/QĐ-BYT", "Kê đơn 30 ngày theo Thông tư 26/2025/TT-BYT", "Trường MA_BENH_CHINH ghi thế nào", "Ca BN-TEST-0002 báo lỗi"):
+    for s in (
+        "Bảng kê báo BK-03 theo 130/QĐ-BYT",
+        "Kê đơn 30 ngày theo Thông tư 26/2025/TT-BYT",
+        "Trường MA_BENH_CHINH ghi thế nào",
+        "Ca BN-TEST-0002 báo lỗi",
+    ):
         assert scrub(s) == (s, [])
 
 

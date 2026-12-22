@@ -1,4 +1,5 @@
 """Chọn ngưỡng từ chối cho từng kho trên tập dev + câu ngoài phạm vi. Chỉ đề xuất, không tự sửa cấu hình (R7, R9)."""
+
 from __future__ import annotations
 
 import argparse
@@ -18,7 +19,11 @@ def best_threshold(pos: list[float], neg: list[float]) -> dict:
     sc = [((np.array(pos) >= t).mean() + (np.array(neg) < t).mean()) / 2 for t in grid]
     top = [t for t, s in zip(grid, sc, strict=True) if s >= max(sc) - 1e-9]
     t = float(top[len(top) // 2])
-    return {"nguong": t, "giu_trong_pham_vi": float((np.array(pos) >= t).mean()), "chan_ngoai_pham_vi": float((np.array(neg) < t).mean())}
+    return {
+        "nguong": t,
+        "giu_trong_pham_vi": float((np.array(pos) >= t).mean()),
+        "chan_ngoai_pham_vi": float((np.array(neg) < t).mean()),
+    }
 
 
 def main() -> None:
@@ -28,10 +33,18 @@ def main() -> None:
     cfg = load_config(a.mode)
     cfg["retrieval"]["threshold"] = {"A": 0.0, "B": 0.0}
     r, t = Assistant(cfg).retriever, date.today()
-    top = lambda q, k: max((h.score for h in r.search(q, t, force_route=k).ranked.get(k, [])[:5]), default=0.0)  # noqa: E731
+
+    def top(q, k):
+        return max((h.score for h in r.search(q, t, force_route=k).ranked.get(k, [])[:5]), default=0.0)
+
     ood = [x["cau_hoi"] for x in load("ood")]
     for k, n in (("A", "thao_tac"), ("B", "bhyt")):
-        print(k, best_threshold([top(x["cau_hoi"], k) for x in load("dev") if x["nhom"] == n], [top(q, k) for q in ood]))
+        print(
+            k,
+            best_threshold(
+                [top(x["cau_hoi"], k) for x in load("dev") if x["nhom"] == n], [top(q, k) for q in ood]
+            ),
+        )
     print("Ghi hai ngưỡng vào config.yaml (threshold) và ADR trước khi chạy tập test.")
 
 

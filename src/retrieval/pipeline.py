@@ -1,4 +1,5 @@
 """Truy xuất lai: định tuyến → BM25 + dense → RRF → (lọc hiệu lực TRƯỚC) rerank → ngưỡng tin cậy."""
+
 from __future__ import annotations
 
 import re
@@ -30,15 +31,17 @@ class Hit:
 class Retrieval:
     route: str
     signals: dict
-    hits: dict[str, list[Hit]] = field(default_factory=dict)   # theo kho, đã qua ngưỡng
-    below: dict[str, float] = field(default_factory=dict)       # kho bị loại vì dưới ngưỡng → điểm cao nhất
+    hits: dict[str, list[Hit]] = field(default_factory=dict)  # theo kho, đã qua ngưỡng
+    below: dict[str, float] = field(default_factory=dict)  # kho bị loại vì dưới ngưỡng → điểm cao nhất
     ranked: dict[str, list[Hit]] = field(default_factory=dict)  # trước ngưỡng, để tính chỉ số truy xuất
-    linked: list[str] = field(default_factory=list)             # chunk Kho B tìm được qua dẫn chiếu trong Kho A
-    gap: str = ""                                               # văn bản cũ khớp nhất nhưng bản thay thế chưa có trong kho
-    missing: list[str] = field(default_factory=list)           # văn bản còn hiệu lực được gọi tên nhưng chưa có bản gốc trong kho
-    thieu: str = ""                                             # có đoạn đúng chủ đề nhưng không chứa loại thông tin được hỏi
-    clinical: bool = False                                      # câu hỏi chuyên môn lâm sàng, không truy xuất
-    expired: list[dict] = field(default_factory=list)           # văn bản hết hiệu lực liên quan (để thông báo)
+    linked: list[str] = field(default_factory=list)  # chunk Kho B tìm được qua dẫn chiếu trong Kho A
+    gap: str = ""  # văn bản cũ khớp nhất nhưng bản thay thế chưa có trong kho
+    missing: list[str] = field(
+        default_factory=list
+    )  # văn bản còn hiệu lực được gọi tên nhưng chưa có bản gốc trong kho
+    thieu: str = ""  # có đoạn đúng chủ đề nhưng không chứa loại thông tin được hỏi
+    clinical: bool = False  # câu hỏi chuyên môn lâm sàng, không truy xuất
+    expired: list[dict] = field(default_factory=list)  # văn bản hết hiệu lực liên quan (để thông báo)
 
     @property
     def top(self) -> list[Hit]:
@@ -49,14 +52,21 @@ class Retriever:
     def __init__(self, cfg: dict, index: Index, registry: Registry):
         self.cfg, self.ix, self.reg = cfg, index, registry
         self.rr = make_reranker(cfg, index)
-        self.co_don_vi = any(c["meta"].get("don_vi") and c["kho"] == "A" for c in index.chunks)  # có quy trình riêng của đơn vị
+        self.co_don_vi = any(
+            c["meta"].get("don_vi") and c["kho"] == "A" for c in index.chunks
+        )  # có quy trình riêng của đơn vị
         self.lex = self.rr if isinstance(self.rr, LexicalReranker) else LexicalReranker(index)
 
     # ---- mặt nạ hiệu lực
     def _force_mask(self, as_of: date) -> np.ndarray:
         only_checked = self.cfg["guardrails"]["require_verified_registry"]
-        return np.array([in_force(c["meta"], as_of) and (c["kho"] == "A" or c["meta"]["da_kiem_tra"] or not only_checked)
-                         for c in self.ix.chunks])
+        return np.array(
+            [
+                in_force(c["meta"], as_of)
+                and (c["kho"] == "A" or c["meta"]["da_kiem_tra"] or not only_checked)
+                for c in self.ix.chunks
+            ]
+        )
 
     def _named_docs(self, q: str) -> list[dict]:
         """Văn bản được gọi đích danh trong câu hỏi, khớp với sổ đăng ký."""
@@ -88,10 +98,17 @@ class Retriever:
                 rrf[i] = rrf.get(i, 0) + f[f"weight_{name}"] / (f["k"] + n)
         if screen:
             for i in rrf:
-                if screen["menu_path"] and screen["menu_path"] in self.ix.chunks[i]["meta"].get("menu_path", ""):
+                if screen["menu_path"] and screen["menu_path"] in self.ix.chunks[i]["meta"].get(
+                    "menu_path", ""
+                ):
                     rrf[i] *= self.cfg["context_boost"]["factor"]
         order = sorted(rrf, key=lambda i: (-rrf[i], i))
-        return [Hit(i, self.ix.chunks[i], 0.0, rrf[i], ranks.get("bm25", {}).get(i), ranks.get("dense", {}).get(i)) for i in order]
+        return [
+            Hit(
+                i, self.ix.chunks[i], 0.0, rrf[i], ranks.get("bm25", {}).get(i), ranks.get("dense", {}).get(i)
+            )
+            for i in order
+        ]
 
     def _confidence(self, q: str, hits: list[Hit]) -> None:
         rows = [h.row for h in hits]
@@ -103,12 +120,20 @@ class Retriever:
         for h, v in zip(hits, s, strict=True):
             h.score = float(v)
 
-    def search(self, question: str, as_of: date | None = None, screen: dict | None = None, force_route: str | None = None) -> Retrieval:
+    def search(
+        self,
+        question: str,
+        as_of: date | None = None,
+        screen: dict | None = None,
+        force_route: str | None = None,
+    ) -> Retrieval:
         as_of = as_of or date.today()
         r = self.cfg["retrieval"]
         rt, sig = route(question)
         rt = force_route or rt
-        if rt == "B" and self.co_don_vi:  # "quy định" có thể là quy định của đơn vị: tìm cả hai kho, giữ kho khớp hơn
+        if (
+            rt == "B" and self.co_don_vi
+        ):  # "quy định" có thể là quy định của đơn vị: tìm cả hai kho, giữ kho khớp hơn
             rt = "auto"
         res = Retrieval(rt, sig)
         if ca_nhan(question):
@@ -118,26 +143,43 @@ class Retriever:
             res.clinical = True
             return res
         kq = r["rerank"]["top_k"]
-        fmask = self._force_mask(as_of) if r["temporal_filter"]["enabled"] else np.ones(len(self.ix.chunks), bool)
+        fmask = (
+            self._force_mask(as_of) if r["temporal_filter"]["enabled"] else np.ones(len(self.ix.chunks), bool)
+        )
         named = self._named_docs(question)
         if named and r["temporal_filter"]["enabled"]:
             live = [d for d in named if in_force(d, as_of)]
-            if live and not any(d.get("file") for d in live):  # hỏi đúng văn bản mới mà kho chưa có: chỉ dùng tài liệu tổng hợp (kho A)
+            if live and not any(
+                d.get("file") for d in live
+            ):  # hỏi đúng văn bản mới mà kho chưa có: chỉ dùng tài liệu tổng hợp (kho A)
                 res.missing = [d["so_van_ban"] for d in live]
                 res.gap = live[0]["so_van_ban"]
                 rt = res.route = force_route or "AB"
         for kho in ("A", "B") if rt in ("AB", "auto") else (rt,):
             mask = fmask & (self.ix.kho == kho)
-            if kho == "B" and named:  # hỏi đích danh văn bản còn hiệu lực có trong kho → chỉ tìm trong văn bản đó
+            if (
+                kho == "B" and named
+            ):  # hỏi đích danh văn bản còn hiệu lực có trong kho → chỉ tìm trong văn bản đó
                 keys = {d["key"] for d in named}
-                if r["temporal_filter"]["enabled"] and not any(in_force(d, as_of) for d in named):  # chỉ gọi tên văn bản cũ → chuyển sang bản thay thế
+                if r["temporal_filter"]["enabled"] and not any(
+                    in_force(d, as_of) for d in named
+                ):  # chỉ gọi tên văn bản cũ → chuyển sang bản thay thế
                     succ = [(d, self.reg.successor(d["so_van_ban"], as_of)) for d in named]
                     keys = {s["key"] for _, s in succ if s and s.get("file")}
-                    if not keys:  # bản thay thế chưa có trong kho → thiếu căn cứ, không trả lời bằng văn bản khác
+                    if (
+                        not keys
+                    ):  # bản thay thế chưa có trong kho → thiếu căn cứ, không trả lời bằng văn bản khác
                         res.gap = named[0]["so_van_ban"]
-                sub = mask & np.array([c["kho"] == "B" and self.reg.get(c["meta"]["so_van_ban"])["key"] in keys for c in self.ix.chunks])
+                sub = mask & np.array(
+                    [
+                        c["kho"] == "B" and self.reg.get(c["meta"]["so_van_ban"])["key"] in keys
+                        for c in self.ix.chunks
+                    ]
+                )
                 mask = sub if sub.any() else mask
-            cands = self._candidates(question, mask, screen if kho == "A" and self.cfg["context_boost"]["enabled"] else None)
+            cands = self._candidates(
+                question, mask, screen if kho == "A" and self.cfg["context_boost"]["enabled"] else None
+            )
             cands = cands[: r["rerank"]["candidates"]]
             self._confidence(question, cands)
             if kho == "B" and rt == "AB" and r["linked_hop"]["enabled"] and res.hits.get("A"):
@@ -165,7 +207,9 @@ class Retriever:
                 res.hits.pop("B" if a > b else "A")
         self._dung_loai(question, res)
         if r["temporal_filter"]["enabled"] and ("B" in res.ranked or res.gap or not res.hits):
-            res.expired = self._expired(question, as_of, fmask, named, bool(res.hits) if rt == "auto" else "B" in res.hits, res.gap)
+            res.expired = self._expired(
+                question, as_of, fmask, named, bool(res.hits) if rt == "auto" else "B" in res.hits, res.gap
+            )
         return res
 
     def _dung_loai(self, q: str, res: Retrieval) -> None:
@@ -174,7 +218,11 @@ class Retriever:
         if not can:
             return
         for kho in list(res.hits):
-            co = [h for h in res.hits[kho] if any(p >= 0.3 and can[0].search(x) for p, x in self.lex.dong(q, h.chunk["content"]))]
+            co = [
+                h
+                for h in res.hits[kho]
+                if any(p >= 0.3 and can[0].search(x) for p, x in self.lex.dong(q, h.chunk["content"]))
+            ]
             if co:
                 res.hits[kho] = co + [h for h in res.hits[kho] if h not in co]
             else:
@@ -199,9 +247,11 @@ class Retriever:
             t = c["meta"]
             if self.reg.get(t["so_van_ban"])["key"] not in docs:
                 continue
-            ok = (fields and bang and t["phu_luc"] == bang[0] and fields & set(t.get("chi_tieu", []))) or \
-                 (dieu and t["dieu"] == dieu[1] and (not khoan or not t["khoan"] or khoan[1] in t["khoan"])) or \
-                 (pl and t["phu_luc"] == pl[0] and "tối đa không quá 30 ngày" in c["content"])
+            ok = (
+                (fields and bang and t["phu_luc"] == bang[0] and fields & set(t.get("chi_tieu", [])))
+                or (dieu and t["dieu"] == dieu[1] and (not khoan or not t["khoan"] or khoan[1] in t["khoan"]))
+                or (pl and t["phu_luc"] == pl[0] and "tối đa không quá 30 ngày" in c["content"])
+            )
             if ok:
                 old = next((h for h in cands if h.row == i), None)
                 if old:
@@ -224,8 +274,14 @@ class Retriever:
                 return so
         return ""
 
-    def _expired(self, q: str, as_of: date, fmask: np.ndarray, named: list[dict], has_b: bool, res_gap: str = "") -> list[dict]:
-        rows = {d["key"]: d for d in named if d.get("ngay_het_hieu_luc") and d["ngay_het_hieu_luc"] <= as_of.isoformat()}
+    def _expired(
+        self, q: str, as_of: date, fmask: np.ndarray, named: list[dict], has_b: bool, res_gap: str = ""
+    ) -> list[dict]:
+        rows = {
+            d["key"]: d
+            for d in named
+            if d.get("ngay_het_hieu_luc") and d["ngay_het_hieu_luc"] <= as_of.isoformat()
+        }
         if res_gap and self.reg.get(res_gap).get("ngay_het_hieu_luc"):
             rows.setdefault(self.reg.get(res_gap)["key"], self.reg.get(res_gap))
         elif not has_b:  # không có căn cứ còn hiệu lực: xem có văn bản cũ nào nói về việc này
@@ -237,6 +293,12 @@ class Retriever:
         out = []
         for d in list(rows.values())[:3]:
             s = self.reg.successor(d["so_van_ban"], as_of)
-            out.append({"so_van_ban": d["so_van_ban"], "het_tu": d["ngay_het_hieu_luc"],
-                        "thay_boi": s["so_van_ban"] if s else d.get("bi_thay_the_boi", ""), "co_trong_kho": bool(s and s.get("file"))})
+            out.append(
+                {
+                    "so_van_ban": d["so_van_ban"],
+                    "het_tu": d["ngay_het_hieu_luc"],
+                    "thay_boi": s["so_van_ban"] if s else d.get("bi_thay_the_boi", ""),
+                    "co_trong_kho": bool(s and s.get("file")),
+                }
+            )
         return out

@@ -3,6 +3,7 @@
 make pham-vi                      xem thay đổi
 make pham-vi-chot LY_DO="..."     ghi lại phạm vi hiện tại làm mốc, thêm một dòng vào nhật ký
 """
+
 from __future__ import annotations
 
 import argparse
@@ -28,13 +29,19 @@ def doc_bang(text: str) -> dict[str, dict]:
         if ln.startswith("| CN-") and len(o) == 7:
             if o[0] in out:
                 raise SystemExit(f"01_PHAM_VI.md: mã {o[0]} bị lặp")
-            out[o[0]] = dict(zip(("ma", "phan_he", "ten", "trang_thai", "dot", "man_hinh", "hdsd"), o, strict=True))
+            out[o[0]] = dict(
+                zip(("ma", "phan_he", "ten", "trang_thai", "dot", "man_hinh", "hdsd"), o, strict=True)
+            )
     return out
 
 
 def nguon() -> dict[str, str]:
     d = HS / "nguon"
-    return {str(p.relative_to(d)): hashlib.sha256(p.read_bytes()).hexdigest()[:12] for p in sorted(d.rglob("*")) if p.is_file() and p.name not in ("README.md", ".DS_Store")}
+    return {
+        str(p.relative_to(d)): hashlib.sha256(p.read_bytes()).hexdigest()[:12]
+        for p in sorted(d.rglob("*"))
+        if p.is_file() and p.name not in ("README.md", ".DS_Store")
+    }
 
 
 def kiem_tra(cn: dict[str, dict], root: Path = ROOT) -> list[str]:
@@ -47,7 +54,9 @@ def kiem_tra(cn: dict[str, dict], root: Path = ROOT) -> list[str]:
     test_py = "\n".join(p.read_text(encoding="utf-8") for p in (root / "tests").glob("*.py"))
     for ma, r in cn.items():
         if r["trang_thai"] not in TRANG_THAI:
-            loi.append(f"{ma}: trạng thái '{r['trang_thai']}' không hợp lệ, chỉ dùng: {', '.join(TRANG_THAI)}")
+            loi.append(
+                f"{ma}: trạng thái '{r['trang_thai']}' không hợp lệ, chỉ dùng: {', '.join(TRANG_THAI)}"
+            )
         if r["trang_thai"] != "làm":
             continue
         k = ma[3:]
@@ -97,14 +106,23 @@ def anh_huong(ma: str, rows: list[dict]) -> list[str]:
     khoa |= {f"YC-{ma[3:]}", f"TC-{ma[3:]}"}
     rx = re.compile("|".join(rf"{re.escape(k)}(?![\d])" for k in sorted(khoa)))
     out = []
-    for d, pats in (("ho-so", ["*.md"]), ("docs/hdsd_sim", ["*.md"]), ("docs/bo_tai_lieu", ["*.md", "*.csv"]), ("minihis", ["*.py", "*.html", "*.yaml"]), ("tests", ["*.py"]), ("data/benchmark", ["*.jsonl"])):
+    for d, pats in (
+        ("ho-so", ["*.md"]),
+        ("docs/hdsd_sim", ["*.md"]),
+        ("docs/bo_tai_lieu", ["*.md", "*.csv"]),
+        ("minihis", ["*.py", "*.html", "*.yaml"]),
+        ("tests", ["*.py"]),
+        ("data/benchmark", ["*.jsonl"]),
+    ):
         for pat in pats:
             for p in sorted((ROOT / d).rglob(pat)):
                 if p.name in ("01_PHAM_VI.md", "07_NHAT_KY.md"):
                     continue
                 n = [i for i, ln in enumerate(p.read_text(encoding="utf-8").splitlines(), 1) if rx.search(ln)]
                 if n:
-                    out.append(f"{p.relative_to(ROOT)}: dòng {', '.join(map(str, n[:8]))}{' …' if len(n) > 8 else ''}")
+                    out.append(
+                        f"{p.relative_to(ROOT)}: dòng {', '.join(map(str, n[:8]))}{' …' if len(n) > 8 else ''}"
+                    )
     return out
 
 
@@ -117,14 +135,22 @@ def main() -> int:
     moc = json.loads(MOC.read_text(encoding="utf-8")) if MOC.exists() else {"chuc_nang": {}, "nguon": {}}
     dem = {t: sum(r["trang_thai"] == t for r in cn.values()) for t in TRANG_THAI}
     co = sum(r["trang_thai"] == "làm" and r["dot"] == "0" for r in cn.values())
-    print(f"Phạm vi: {dem['làm']} chức năng làm ({co} đã có mã nguồn), {dem['để sau']} để sau, {dem['bỏ']} bỏ.")
+    print(
+        f"Phạm vi: {dem['làm']} chức năng làm ({co} đã có mã nguồn), {dem['để sau']} để sau, {dem['bỏ']} bỏ."
+    )
 
     td = thay_doi(moc["chuc_nang"], cn) if MOC.exists() else {}
     for ma, s in td.items():
         print(f"\n● {ma} {s}")
-        for x in anh_huong(ma, [r for r in (moc["chuc_nang"].get(ma), cn.get(ma)) if r]) or ["chưa có file nào nhắc tới"]:
+        for x in anh_huong(ma, [r for r in (moc["chuc_nang"].get(ma), cn.get(ma)) if r]) or [
+            "chưa có file nào nhắc tới"
+        ]:
             print(f"    xem lại {x}")
-    tl = [f"{'tài liệu mới' if f not in moc['nguon'] else 'tài liệu đã sửa'}: {f}" for f, h in ng.items() if moc["nguon"].get(f) != h]
+    tl = [
+        f"{'tài liệu mới' if f not in moc['nguon'] else 'tài liệu đã sửa'}: {f}"
+        for f, h in ng.items()
+        if moc["nguon"].get(f) != h
+    ]
     tl += [f"tài liệu đã bỏ: {f}" for f in moc["nguon"] if f not in ng]
     if tl:
         print("\nTài liệu trong ho-so/nguon thay đổi, cần xem có làm đổi phạm vi không:")
@@ -144,10 +170,25 @@ def main() -> int:
     if loi:
         print("\nChưa chốt: sửa các chỗ chưa khớp trước.")
         return 1
-    MOC.write_text(json.dumps({"ngay": date.today().isoformat(), "chuc_nang": cn, "nguon": ng}, ensure_ascii=False, indent=1), encoding="utf-8")
-    nd = "; ".join([f"{m} {s}" for m, s in td.items()] + tl) or f"Mốc phạm vi: {dem['làm']} làm, {dem['để sau']} để sau, {dem['bỏ']} bỏ"
+    MOC.write_text(
+        json.dumps(
+            {"ngay": date.today().isoformat(), "chuc_nang": cn, "nguon": ng}, ensure_ascii=False, indent=1
+        ),
+        encoding="utf-8",
+    )
+    nd = (
+        "; ".join([f"{m} {s}" for m, s in td.items()] + tl)
+        or f"Mốc phạm vi: {dem['làm']} làm, {dem['để sau']} để sau, {dem['bỏ']} bỏ"
+    )
     p, sep = HS / "07_NHAT_KY.md", "|---|---|---|\n"
-    p.write_text(p.read_text(encoding="utf-8").replace(sep, f"{sep}| {date.today():%d/%m/%Y} | {nd.replace('|', '/')} | {a.chot.strip().replace('|', '/')} |\n", 1), encoding="utf-8")
+    p.write_text(
+        p.read_text(encoding="utf-8").replace(
+            sep,
+            f"{sep}| {date.today():%d/%m/%Y} | {nd.replace('|', '/')} | {a.chot.strip().replace('|', '/')} |\n",
+            1,
+        ),
+        encoding="utf-8",
+    )
     print("\nĐã chốt phạm vi và ghi nhật ký.")
     return 0
 

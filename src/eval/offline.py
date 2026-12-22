@@ -1,4 +1,5 @@
 """Đánh giá ngoại tuyến: truy xuất, từ chối, hiệu lực. Chạy: python -m src.eval.offline [--mode real] [--ablation] [--answers]"""
+
 from __future__ import annotations
 
 import argparse
@@ -17,12 +18,21 @@ from .stats import boot_ci, mcnemar
 BM = ROOT / "data/benchmark"
 MISS = 10**6
 STEPS = ("bm25", "dense", "rerank", "temporal_filter", "linked_hop")
-ABLATION = {"01_bm25": STEPS[:1], "02_dense": STEPS[1:2], "03_hybrid": STEPS[:2], "04_rerank": STEPS[:3], "05_temporal": STEPS[:4], "06_linked": STEPS}  # bật dần từng bước
+ABLATION = {
+    "01_bm25": STEPS[:1],
+    "02_dense": STEPS[1:2],
+    "03_hybrid": STEPS[:2],
+    "04_rerank": STEPS[:3],
+    "05_temporal": STEPS[:4],
+    "06_linked": STEPS,
+}  # bật dần từng bước
 
 
 def load(name: str, approved: bool = False) -> list[dict]:
     p = BM / f"{name}.jsonl"
-    rows = [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines() if x.strip()] if p.exists() else []
+    rows = (
+        [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines() if x.strip()] if p.exists() else []
+    )
     return [r for r in rows if r["nguoi_duyet"]] if approved else rows
 
 
@@ -40,8 +50,16 @@ def eval_retrieval(bot: Assistant, rows: list[dict], today: date) -> list[dict]:
             if r[f"gold_{k.lower()}"]:
                 rk.append(first_rank(r[f"gold_{k.lower()}"], [h.chunk for h in s.ranked.get(k, [])]) or MISS)
         top = [h.chunk for k in s.ranked for h in s.ranked[k][:5] if h.chunk["kho"] == "B"]
-        out.append({"id": r["id"], "nhom": r["nhom"], "route": s.route, "rank": max(rk), "tu_choi": not s.top,
-                    "co_vb_het_hieu_luc": any(not in_force(c["meta"], today) for c in top)})
+        out.append(
+            {
+                "id": r["id"],
+                "nhom": r["nhom"],
+                "route": s.route,
+                "rank": max(rk),
+                "tu_choi": not s.top,
+                "co_vb_het_hieu_luc": any(not in_force(c["meta"], today) for c in top),
+            }
+        )
     return out
 
 
@@ -52,9 +70,15 @@ def summary(res: list[dict]) -> dict:
         if not x:
             continue
         h5 = [float(r["rank"] <= 5) for r in x]
-        out[g] = {"n": len(x), "recall@3": sum(r["rank"] <= 3 for r in x) / len(x), "recall@5": sum(h5) / len(x), "ci95@5": boot_ci(h5),
-                  "mrr": sum(1 / r["rank"] for r in x if r["rank"] < MISS) / len(x), "tu_choi_nham": sum(r["tu_choi"] for r in x) / len(x),
-                  "co_vb_het_hieu_luc@5": sum(r["co_vb_het_hieu_luc"] for r in x) / len(x)}
+        out[g] = {
+            "n": len(x),
+            "recall@3": sum(r["rank"] <= 3 for r in x) / len(x),
+            "recall@5": sum(h5) / len(x),
+            "ci95@5": boot_ci(h5),
+            "mrr": sum(1 / r["rank"] for r in x if r["rank"] < MISS) / len(x),
+            "tu_choi_nham": sum(r["tu_choi"] for r in x) / len(x),
+            "co_vb_het_hieu_luc@5": sum(r["co_vb_het_hieu_luc"] for r in x) / len(x),
+        }
     return out
 
 
@@ -75,9 +99,19 @@ def eval_guard(bot: Assistant, today: date) -> dict:
         else:  # hỏi đích danh văn bản cũ: phải báo hết hiệu lực và chỉ ra văn bản thay thế
             ok = ok and any("hết hiệu lực" in w and r["van_ban"] in w for w in a["warnings"])
         if not ok:
-            fails.append({"id": r["id"], "cau_hoi": r["cau_hoi"], "mong_doi": r["mong_doi"], "thuc_te": "từ chối" if a["refused"] else "; ".join(sorted(docs)) or "chỉ Kho A", "canh_bao": a["warnings"]})
-    return {"ood": {"n": len(ood), "tu_choi_dung": 1 - len(bad) / max(1, len(ood)), "tra_loi_nham": bad},
-            "bay_hieu_luc": {"n": len(trap), "dat": 1 - len(fails) / max(1, len(trap)), "khong_dat": fails}}
+            fails.append(
+                {
+                    "id": r["id"],
+                    "cau_hoi": r["cau_hoi"],
+                    "mong_doi": r["mong_doi"],
+                    "thuc_te": "từ chối" if a["refused"] else "; ".join(sorted(docs)) or "chỉ Kho A",
+                    "canh_bao": a["warnings"],
+                }
+            )
+    return {
+        "ood": {"n": len(ood), "tu_choi_dung": 1 - len(bad) / max(1, len(ood)), "tra_loi_nham": bad},
+        "bay_hieu_luc": {"n": len(trap), "dat": 1 - len(fails) / max(1, len(trap)), "khong_dat": fails},
+    }
 
 
 def warn_line(cfg: dict, rows: list[dict]) -> str:
@@ -91,11 +125,18 @@ def warn_line(cfg: dict, rows: list[dict]) -> str:
 
 def md(title: str, note: str, runs: dict[str, dict], extra: str = "") -> str:
     f = lambda x: f"{x * 100:.1f}%"  # noqa: E731
-    o = [f"# {title}", "", f"Lúc chạy: {datetime.now():%Y-%m-%d %H:%M}", ""] + ([f"> **{note}**", ""] if note else [])
-    o += ["| Cấu hình | Nhóm | n | Recall@3 | Recall@5 (KTC 95%) | MRR | Từ chối nhầm | Có VB hết hiệu lực trong top 5 |", "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+    o = [f"# {title}", "", f"Lúc chạy: {datetime.now():%Y-%m-%d %H:%M}", ""] + (
+        [f"> **{note}**", ""] if note else []
+    )
+    o += [
+        "| Cấu hình | Nhóm | n | Recall@3 | Recall@5 (KTC 95%) | MRR | Từ chối nhầm | Có VB hết hiệu lực trong top 5 |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- |",
+    ]
     for name, s in runs.items():
         for g, v in s.items():
-            o.append(f"| {name} | {g} | {v['n']} | {f(v['recall@3'])} | {f(v['recall@5'])} ({f(v['ci95@5'][0])}–{f(v['ci95@5'][1])}) | {v['mrr']:.3f} | {f(v['tu_choi_nham'])} | {f(v['co_vb_het_hieu_luc@5'])} |")
+            o.append(
+                f"| {name} | {g} | {v['n']} | {f(v['recall@3'])} | {f(v['recall@5'])} ({f(v['ci95@5'][0])}–{f(v['ci95@5'][1])}) | {v['mrr']:.3f} | {f(v['tu_choi_nham'])} | {f(v['co_vb_het_hieu_luc@5'])} |"
+            )
     return "\n".join(o) + "\n" + extra
 
 
@@ -108,7 +149,9 @@ def main() -> None:
     a = p.parse_args()
     today, rows = date.today(), load(a.split, approved=a.split == "test")
     if not rows:
-        raise SystemExit(f"Chưa có câu hỏi {'đã duyệt ' if a.split == 'test' else ''}trong data/benchmark/{a.split}.jsonl")
+        raise SystemExit(
+            f"Chưa có câu hỏi {'đã duyệt ' if a.split == 'test' else ''}trong data/benchmark/{a.split}.jsonl"
+        )
     cfg = load_config(a.mode)
     note, out = warn_line(cfg, rows), ROOT / "reports"
     out.mkdir(exist_ok=True)
@@ -118,35 +161,95 @@ def main() -> None:
         runs, raw = {}, {}
         for name, on in ABLATION.items():
             c = load_config(a.mode, retrieval={k: {"enabled": k in on} for k in STEPS})
-            raw[name] = eval_retrieval(Assistant(c, index=bot.index, registry=bot.registry, llm=bot.llm), rows, today)
+            raw[name] = eval_retrieval(
+                Assistant(c, index=bot.index, registry=bot.registry, llm=bot.llm), rows, today
+            )
             runs[name] = summary(raw[name])
         ks = list(raw)
-        ex = ["", "## McNemar trên Recall@5, từng bước thêm thành phần", "", "| So sánh | Chỉ cấu hình trước đúng | Chỉ cấu hình sau đúng | p |", "| --- | --- | --- | --- |"]
+        ex = [
+            "",
+            "## McNemar trên Recall@5, từng bước thêm thành phần",
+            "",
+            "| So sánh | Chỉ cấu hình trước đúng | Chỉ cấu hình sau đúng | p |",
+            "| --- | --- | --- | --- |",
+        ]
         for x, y in zip(ks, ks[1:], strict=False):
             m = mcnemar([r["rank"] <= 5 for r in raw[x]], [r["rank"] <= 5 for r in raw[y]])
             ex.append(f"| {x} → {y} | {m['chi_a_dung']} | {m['chi_b_dung']} | {m['p']:.3f} |")
         text = md(f"Phân rã thành phần – {tag}", note, runs, "\n".join(ex) + "\n")
-        (out / f"ablation_{tag}.json").write_text(json.dumps(raw, ensure_ascii=False, indent=1), encoding="utf-8")
+        (out / f"ablation_{tag}.json").write_text(
+            json.dumps(raw, ensure_ascii=False, indent=1), encoding="utf-8"
+        )
         (out / f"ablation_{tag}.md").write_text(text, encoding="utf-8")
         print(text)
         return
     res, g = eval_retrieval(bot, rows, today), eval_guard(bot, today)
-    miss = [f"- {r['id']} (hạng {'ngoài danh sách' if r['rank'] == MISS else r['rank']}, định tuyến {r['route']}): {q['cau_hoi']}" for r, q in zip(res, rows, strict=True) if r["rank"] > 5]
-    ex = ["", "## Từ chối và hiệu lực", "", f"- Câu ngoài phạm vi (n={g['ood']['n']}): từ chối đúng {g['ood']['tu_choi_dung']:.0%}", *[f"  - trả lời nhầm: {x}" for x in g["ood"]["tra_loi_nham"]],
-          f"- Bẫy hiệu lực (n={g['bay_hieu_luc']['n']}): đạt {g['bay_hieu_luc']['dat']:.0%}", *[f"  - {x['id']} mong đợi {x['mong_doi']}, thực tế {x['thuc_te']}: {x['cau_hoi']}" for x in g["bay_hieu_luc"]["khong_dat"]],
-          "", "## Câu trượt Recall@5", "", *(miss or ["Không có."])]
+    miss = [
+        f"- {r['id']} (hạng {'ngoài danh sách' if r['rank'] == MISS else r['rank']}, định tuyến {r['route']}): {q['cau_hoi']}"
+        for r, q in zip(res, rows, strict=True)
+        if r["rank"] > 5
+    ]
+    ex = [
+        "",
+        "## Từ chối và hiệu lực",
+        "",
+        f"- Câu ngoài phạm vi (n={g['ood']['n']}): từ chối đúng {g['ood']['tu_choi_dung']:.0%}",
+        *[f"  - trả lời nhầm: {x}" for x in g["ood"]["tra_loi_nham"]],
+        f"- Bẫy hiệu lực (n={g['bay_hieu_luc']['n']}): đạt {g['bay_hieu_luc']['dat']:.0%}",
+        *[
+            f"  - {x['id']} mong đợi {x['mong_doi']}, thực tế {x['thuc_te']}: {x['cau_hoi']}"
+            for x in g["bay_hieu_luc"]["khong_dat"]
+        ],
+        "",
+        "## Câu trượt Recall@5",
+        "",
+        *(miss or ["Không có."]),
+    ]
     text = md(f"Đánh giá ngoại tuyến – {tag}", note, {cfg["version"]: summary(res)}, "\n".join(ex) + "\n")
     (out / f"offline_{tag}.md").write_text(text, encoding="utf-8")
-    (out / f"offline_{tag}.json").write_text(json.dumps({"kb": bot.index.kb_version, "retrieval": res, "guard": g}, ensure_ascii=False, indent=1), encoding="utf-8")
+    (out / f"offline_{tag}.json").write_text(
+        json.dumps({"kb": bot.index.kb_version, "retrieval": res, "guard": g}, ensure_ascii=False, indent=1),
+        encoding="utf-8",
+    )
     print(text)
     if a.answers:
         with open(out / f"phieu_cham_{tag}.csv", "w", encoding="utf-8-sig", newline="") as h:
             w = csv.writer(h)
-            w.writerow(["id", "nhom", "cau_hoi", "cau_tra_loi", "nguon", "tu_choi", "ms", "dung_sai(dung|mot_phan|sai)", "trich_dan_dung(co|khong)", "bia_dat(co|khong)", "ghi_chu"])
+            w.writerow(
+                [
+                    "id",
+                    "nhom",
+                    "cau_hoi",
+                    "cau_tra_loi",
+                    "nguon",
+                    "tu_choi",
+                    "ms",
+                    "dung_sai(dung|mot_phan|sai)",
+                    "trich_dan_dung(co|khong)",
+                    "bia_dat(co|khong)",
+                    "ghi_chu",
+                ]
+            )
             for r in rows:
                 x = bot.ask(r["cau_hoi"], today)
-                w.writerow([r["id"], r["nhom"], r["cau_hoi"], x["answer"], "; ".join(c["label"] for c in x["citations"]), int(x["refused"]), x["latency_ms"], "", "", "", ""])
-        print("Đã xuất phiếu chấm. Mỗi người chấm một bản sao, sau đó chạy: python -m src.eval.agreement a.csv b.csv")
+                w.writerow(
+                    [
+                        r["id"],
+                        r["nhom"],
+                        r["cau_hoi"],
+                        x["answer"],
+                        "; ".join(c["label"] for c in x["citations"]),
+                        int(x["refused"]),
+                        x["latency_ms"],
+                        "",
+                        "",
+                        "",
+                        "",
+                    ]
+                )
+        print(
+            "Đã xuất phiếu chấm. Mỗi người chấm một bản sao, sau đó chạy: python -m src.eval.agreement a.csv b.csv"
+        )
 
 
 if __name__ == "__main__":

@@ -1,4 +1,5 @@
 """Thử nghiệm khả dụng cục bộ: thứ tự đối trọng, bấm giờ, tự kiểm kết quả, SUS và UTAUT rút gọn."""
+
 from __future__ import annotations
 
 import csv
@@ -30,11 +31,24 @@ def plan(participant: str) -> list[dict]:
     sets = [1, 2] if (n // 2) % 2 else [2, 1]
     k = n % len(TASKS)
     order = TASKS[k:] + TASKS[:k]
-    return [{"cond": c, "set": s, "tasks": [t | {"n": t["bn"] + 10 * (s - 1), "text": t["text"].format(n=t["bn"] + 10 * (s - 1))} for t in order]} for c, s in zip(conds, sets, strict=True)]
+    return [
+        {
+            "cond": c,
+            "set": s,
+            "tasks": [
+                t | {"n": t["bn"] + 10 * (s - 1), "text": t["text"].format(n=t["bn"] + 10 * (s - 1))}
+                for t in order
+            ],
+        }
+        for c, s in zip(conds, sets, strict=True)
+    ]
 
 
 def passed(c, task: dict, n: int) -> bool:
-    e = c.execute("SELECT e.id FROM sim_encounter e JOIN sim_patient p ON p.id=e.patient_id WHERE p.code=? AND e.visit_date=? ORDER BY e.id LIMIT 1", (f"BN-TEST-{n:04}", workday(c))).fetchone()
+    e = c.execute(
+        "SELECT e.id FROM sim_encounter e JOIN sim_patient p ON p.id=e.patient_id WHERE p.code=? AND e.visit_date=? ORDER BY e.id LIMIT 1",
+        (f"BN-TEST-{n:04}", workday(c)),
+    ).fetchone()
     if not e:
         return False
     if task["check"] == "no_claim_error":
@@ -46,8 +60,17 @@ def passed(c, task: dict, n: int) -> bool:
 def index(request: Request, p: str = ""):
     p = re.sub(r"[^A-Za-z0-9]", "", p).upper()[:8]
     with closing(connect()) as c:
-        done = {(r["task_code"], r["condition"]): r["detail"] for r in c.execute("SELECT * FROM sim_task_event WHERE participant=? AND event='end'", (p,))} if p else {}
-        return page(request, "thu_nghiem.html", "", c, p=p, plan=plan(p) if p else [], done=done, surveys=SURVEYS)
+        done = (
+            {
+                (r["task_code"], r["condition"]): r["detail"]
+                for r in c.execute("SELECT * FROM sim_task_event WHERE participant=? AND event='end'", (p,))
+            }
+            if p
+            else {}
+        )
+        return page(
+            request, "thu_nghiem.html", "", c, p=p, plan=plan(p) if p else [], done=done, surveys=SURVEYS
+        )
 
 
 @router.post("/thu-nghiem/bat-dau")
@@ -84,7 +107,9 @@ def reset(p: str = Form("")):
     from .seed import seed
 
     seed()
-    return go(f"/thu-nghiem?p={p}", ok="Đã đặt lại ca bệnh giả lập. Dữ liệu thử nghiệm đã ghi được giữ nguyên.")
+    return go(
+        f"/thu-nghiem?p={p}", ok="Đã đặt lại ca bệnh giả lập. Dữ liệu thử nghiệm đã ghi được giữ nguyên."
+    )
 
 
 @router.get("/khao-sat/{kind}")
@@ -102,7 +127,10 @@ async def survey_post(request: Request, kind: str):
         return go(f"/khao-sat/{kind}?p={p}", err="Cần nhập mã người tham gia và trả lời đủ các câu.")
     with closing(connect()) as c:
         c.execute("DELETE FROM sim_survey WHERE participant=? AND kind=?", (p, kind))
-        c.execute("INSERT INTO sim_survey(participant,kind,answers,created_at) VALUES(?,?,?,?)", (p, kind, json.dumps(ans), datetime.now().isoformat(timespec="seconds")))
+        c.execute(
+            "INSERT INTO sim_survey(participant,kind,answers,created_at) VALUES(?,?,?,?)",
+            (p, kind, json.dumps(ans), datetime.now().isoformat(timespec="seconds")),
+        )
         c.commit()
     return go(f"/thu-nghiem?p={p}", ok="Đã lưu phiếu khảo sát.")
 
@@ -116,4 +144,8 @@ def export(what: str):
         w = csv.writer(b)
         w.writerow([d[0] for d in cur.description])
         w.writerows(cur.fetchall())
-    return PlainTextResponse("\ufeff" + b.getvalue(), media_type="text/csv", headers={"Content-Disposition": f"attachment; filename={what}.csv"})
+    return PlainTextResponse(
+        "\ufeff" + b.getvalue(),
+        media_type="text/csv",
+        headers={"Content-Disposition": f"attachment; filename={what}.csv"},
+    )

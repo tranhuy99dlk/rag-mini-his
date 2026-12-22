@@ -17,7 +17,12 @@ def test_chunk_schema(chunks):
             assert m["so_van_ban"] and m["ngay_hieu_luc"] and m["trang_thai_hieu_luc"]
             assert m["dieu"] or m["phu_luc"], c["citation_label"]
         else:
-            assert m["trang"] and (m["menu_path"] or not m["muc"].startswith("QT-SIM")) and m["phien_ban_tai_lieu"] and m["ten_tai_lieu"]
+            assert (
+                m["trang"]
+                and (m["menu_path"] or not m["muc"].startswith("QT-SIM"))
+                and m["phien_ban_tai_lieu"]
+                and m["ten_tai_lieu"]
+            )
 
 
 def test_kho_a_chunk_size(chunks, cfg):
@@ -34,7 +39,9 @@ def test_kho_c_never_indexed(chunks):
 
 
 def test_gold_and_rule_anchors_exist(chunks):
-    anchors = {a for r in load("dev") for a in r["gold_a"] + r["gold_b"]} | {r["source_anchor"] for r in RULES if r["source_anchor"]}
+    anchors = {a for r in load("dev") for a in r["gold_a"] + r["gold_b"]} | {
+        r["source_anchor"] for r in RULES if r["source_anchor"]
+    }
     assert not [a for a in anchors if not any(match(a, c) for c in chunks)]
 
 
@@ -48,7 +55,13 @@ def test_every_rule_documented():
 
 def test_hdsd_labels_match_screens():
     """Mọi nhãn in đậm trong bước thao tác phải có thật trên giao diện Mini-HIS."""
-    ui = nfc(" ".join(p.read_text(encoding="utf-8") for p in (ROOT / "minihis").rglob("*") if p.suffix in (".html", ".py")))
+    ui = nfc(
+        " ".join(
+            p.read_text(encoding="utf-8")
+            for p in (ROOT / "minihis").rglob("*")
+            if p.suffix in (".html", ".py")
+        )
+    )
     t = nfc((ROOT / "docs/hdsd_sim/HDSD_Mini-HIS.md").read_text(encoding="utf-8"))
     steps = [ln for ln in t.splitlines() if re.match(r"\d+\. ", ln)]
     miss = {b for ln in steps for b in re.findall(r"\*\*(.+?)\*\*", ln) if b.lower() not in ui.lower()}

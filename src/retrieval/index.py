@@ -1,4 +1,5 @@
 """Chỉ mục trong bộ nhớ: BM25 (bm25s) + vector dày đặc tìm kiếm chính xác bằng NumPy (ADR-0001)."""
+
 from __future__ import annotations
 
 import hashlib
@@ -23,7 +24,12 @@ class Embedder:
     """Giao diện chung: encode(texts) → ma trận đã chuẩn hóa L2."""
 
     def __init__(self, cfg: dict, base_url: str):
-        self.provider, self.model, self.batch, self.base_url = cfg["provider"], cfg["model"], cfg.get("batch", 16), base_url
+        self.provider, self.model, self.batch, self.base_url = (
+            cfg["provider"],
+            cfg["model"],
+            cfg.get("batch", 16),
+            base_url,
+        )
         self._st = self._lsa = None
 
     @property
@@ -36,8 +42,10 @@ class Embedder:
             from sklearn.feature_extraction.text import TfidfVectorizer
             from sklearn.pipeline import make_pipeline
 
-            self._lsa = make_pipeline(TfidfVectorizer(tokenizer=tokenize, token_pattern=None, lowercase=False, sublinear_tf=True),
-                                      TruncatedSVD(min(256, max(2, len(texts) - 1)), random_state=42))
+            self._lsa = make_pipeline(
+                TfidfVectorizer(tokenizer=tokenize, token_pattern=None, lowercase=False, sublinear_tf=True),
+                TruncatedSVD(min(256, max(2, len(texts) - 1)), random_state=42),
+            )
             self._lsa.fit(texts)
 
     def encode(self, texts: list[str]) -> np.ndarray:
@@ -49,7 +57,10 @@ class Embedder:
             out = []
             with httpx.Client(timeout=300, trust_env=False) as c:
                 for i in range(0, len(texts), self.batch):
-                    r = c.post(f"{self.base_url}/api/embed", json={"model": self.model, "input": texts[i:i + self.batch], "truncate": True})
+                    r = c.post(
+                        f"{self.base_url}/api/embed",
+                        json={"model": self.model, "input": texts[i : i + self.batch], "truncate": True},
+                    )
                     r.raise_for_status()
                     out += r.json()["embeddings"]
             v = np.array(out)
@@ -76,7 +87,9 @@ class Index:
         self.texts = [f"{c['title']}\n{c['title']}\n{c['content']}" for c in chunks]
         self.tokens = [tokenize(t, seg) for t in self.texts]
         self.bm25 = _bm25(self.tokens, r["bm25"]["k1"], r["bm25"]["b"])
-        self.bm25_plain = _bm25([tokenize(t, seg, accents=False) for t in self.texts], r["bm25"]["k1"], r["bm25"]["b"])
+        self.bm25_plain = _bm25(
+            [tokenize(t, seg, accents=False) for t in self.texts], r["bm25"]["k1"], r["bm25"]["b"]
+        )
         df: dict[str, int] = {}
         for t in self.tokens:
             for w in set(t):
@@ -113,7 +126,9 @@ class Index:
         d = processed or kho_dir(cfg["kb_profile"])
         if not (d / "chunks.jsonl").exists():
             raise SystemExit(f"Chưa có kho tri thức {d}. Chạy: make build")
-        chunks = [json.loads(ln) for ln in (d / "chunks.jsonl").read_text(encoding="utf-8").splitlines() if ln]
+        chunks = [
+            json.loads(ln) for ln in (d / "chunks.jsonl").read_text(encoding="utf-8").splitlines() if ln
+        ]
         return cls(cfg, chunks, json.loads((d / "manifest.json").read_text(encoding="utf-8"))["kb_version"])
 
     def score_bm25(self, toks: list[str], accents: bool = True) -> np.ndarray:

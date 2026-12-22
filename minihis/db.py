@@ -1,4 +1,5 @@
 """CSDL Mini-HIS (SQLite). Schema tự thiết kế cho phòng khám ngoại trú giả lập, tiền tố sim_."""
+
 from __future__ import annotations
 
 import os

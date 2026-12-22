@@ -1,4 +1,5 @@
 """Đọc docx / md / pdf thành danh sách khối thống nhất: (kind, level, text|rows)."""
+
 from __future__ import annotations
 
 import re
@@ -28,7 +29,12 @@ def _docx(path: Path) -> list[tuple]:
             rows = []
             # đọc thẳng XML: python-docx báo lỗi với bảng gộp ô không đều (hay gặp ở file chuyển từ .doc)
             for tr in el.iterchildren("{*}tr"):
-                rows.append([clean("\n".join(Paragraph(p, d).text for p in tc.iter("{*}p"))) for tc in tr.iterchildren("{*}tc")])
+                rows.append(
+                    [
+                        clean("\n".join(Paragraph(p, d).text for p in tc.iter("{*}p")))
+                        for tc in tr.iterchildren("{*}tc")
+                    ]
+                )
             out.append(("table", 0, rows))
     return out
 

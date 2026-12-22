@@ -1,4 +1,5 @@
 """Nạp Kho A: tài liệu HDSD theo khuôn QT-x.y (dùng chung cho HDSD Mini-HIS và HDSD HIS-AIO-CLOUD)."""
+
 from __future__ import annotations
 
 import hashlib
@@ -11,9 +12,16 @@ from src.common.text_norm import clean, n_words, strip_accents
 from .blocks import read_blocks
 
 QT = re.compile(r"^(?:\d+(?:\.\d+)*\.?\s+)?(QT-(?:[A-Z]+-)?\d+(?:\.\d+)*)[.:]?\s*(.*)$")
-ROLES = {"bac_si": "bác sĩ|bác sỹ", "dieu_duong": "điều dưỡng", "duoc": "dược", "tiep_don": "tiếp đón|tiếp nhận",
-         "thu_ngan": "thu ngân|kế toán|viện phí", "ktv_cls": "kỹ thuật viên|ktv|xét nghiệm", "quan_tri": "quản trị",
-         "it": r"\bit\b|cntt"}
+ROLES = {
+    "bac_si": "bác sĩ|bác sỹ",
+    "dieu_duong": "điều dưỡng",
+    "duoc": "dược",
+    "tiep_don": "tiếp đón|tiếp nhận",
+    "thu_ngan": "thu ngân|kế toán|viện phí",
+    "ktv_cls": "kỹ thuật viên|ktv|xét nghiệm",
+    "quan_tri": "quản trị",
+    "it": r"\bit\b|cntt",
+}
 LABELS = ("mục đích", "vai trò", "menu", "điều kiện trước", "tiền điều kiện")
 
 
@@ -38,7 +46,9 @@ def _split(lines: list[str], head: str, max_words: int) -> list[str]:
     return [head + "\n" + "\n".join(p) for p in parts]
 
 
-def parse_hdsd(path: Path, ten: str, phien_ban: str, max_words: int, pages: dict[str, int] | None) -> list[dict]:
+def parse_hdsd(
+    path: Path, ten: str, phien_ban: str, max_words: int, pages: dict[str, int] | None
+) -> list[dict]:
     blocks = read_blocks(path)
     phan = ""
     qts: list[dict] = []
@@ -94,14 +104,27 @@ def parse_hdsd(path: Path, ten: str, phien_ban: str, max_words: int, pages: dict
         page = (pages or {}).get(q["code"])
         for i, p in enumerate(parts):
             label = f"[HDSD {ten} – Mục {q['code']}" + (f", tr. {page}]" if page else "]")
-            out.append({
-                "chunk_id": "A:" + _sha(f"{ten}|{phien_ban}|{q['code']}|{i}"), "kho": "A", "title": f"{q['code']}. {q['title']}",
-                "content": clean(p), "citation_label": label,
-                "meta": {"ten_tai_lieu": ten, "phan_he": q["phan"], "phien_ban_tai_lieu": phien_ban, "muc": q["code"],
-                         "qt_codes": [q["code"]], "menu_path": info.get("menu", ""), "trang": page, "part": i,
-                         "vai_tro_nguoi_dung": _roles(info.get("vai trò", "")),
-                         "can_xac_nhan": "cần xác nhận" in p.lower()},
-            })
+            out.append(
+                {
+                    "chunk_id": "A:" + _sha(f"{ten}|{phien_ban}|{q['code']}|{i}"),
+                    "kho": "A",
+                    "title": f"{q['code']}. {q['title']}",
+                    "content": clean(p),
+                    "citation_label": label,
+                    "meta": {
+                        "ten_tai_lieu": ten,
+                        "phan_he": q["phan"],
+                        "phien_ban_tai_lieu": phien_ban,
+                        "muc": q["code"],
+                        "qt_codes": [q["code"]],
+                        "menu_path": info.get("menu", ""),
+                        "trang": page,
+                        "part": i,
+                        "vai_tro_nguoi_dung": _roles(info.get("vai trò", "")),
+                        "can_xac_nhan": "cần xác nhận" in p.lower(),
+                    },
+                }
+            )
     return out
 
 
@@ -110,8 +133,13 @@ def merge_small(chunks: list[dict], min_words: int, max_words: int) -> list[dict
     out: list[dict] = []
     for c in chunks:
         p = out[-1] if out else None
-        if (p and p["meta"]["phan_he"] == c["meta"]["phan_he"] and p["meta"]["ten_tai_lieu"] == c["meta"]["ten_tai_lieu"]
-                and n_words(p["content"]) < min_words and n_words(p["content"]) + n_words(c["content"]) <= max_words):
+        if (
+            p
+            and p["meta"]["phan_he"] == c["meta"]["phan_he"]
+            and p["meta"]["ten_tai_lieu"] == c["meta"]["ten_tai_lieu"]
+            and n_words(p["content"]) < min_words
+            and n_words(p["content"]) + n_words(c["content"]) <= max_words
+        ):
             m, cm = p["meta"], c["meta"]
             p["content"] += "\n\n" + c["content"]
             p["title"] += " / " + c["title"]
@@ -138,7 +166,11 @@ def page_map(pdf: Path) -> dict[str, int]:
         for i, pg in enumerate(doc.pages, 1):
             for ln in (pg.extract_text() or "").splitlines():
                 m = QT.match(clean(ln))
-                if m and not re.search(r"\.{4,}|\s\d+$", ln) and not re.match(r"[,;)]", clean(ln)[len(m[1]):]):  # bỏ dòng chỉ nhắc tới mã
+                if (
+                    m
+                    and not re.search(r"\.{4,}|\s\d+$", ln)
+                    and not re.match(r"[,;)]", clean(ln)[len(m[1]) :])
+                ):  # bỏ dòng chỉ nhắc tới mã
                     pages.setdefault(m[1], i)
     return pages
 

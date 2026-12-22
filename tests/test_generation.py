@@ -1,4 +1,5 @@
 """LLM giả cố tình sai để kiểm tra lớp chặn."""
+
 import json
 import threading
 from datetime import date
@@ -20,7 +21,15 @@ def ask(bot, *drafts, q=Q):
     return Assistant(bot.cfg, bot.index, bot.registry, llm=lambda *_: next(it)).ask(q, NOW)
 
 
-@pytest.mark.parametrize("bad", ["Tối đa 30 ngày.", "Tối đa 30 ngày [B9].", "Tối đa 45 ngày [B1].", "Theo Thông tư 99/2024/TT-BYT, tối đa 30 ngày [B1]."])
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "Tối đa 30 ngày.",
+        "Tối đa 30 ngày [B9].",
+        "Tối đa 45 ngày [B1].",
+        "Theo Thông tư 99/2024/TT-BYT, tối đa 30 ngày [B1].",
+    ],
+)
 def test_bad_answers_blocked(bot, bad):
     a = ask(bot, bad, bad)
     assert a["refused"] and a["answer"] == texts.REFUSAL and not a["citations"] and a["attempts"] == 2
@@ -28,7 +37,12 @@ def test_bad_answers_blocked(bot, bad):
 
 def test_retry_then_ok(bot):
     a = ask(bot, "Tối đa 45 ngày [B1].", "Mỗi thuốc tối đa 30 ngày [B1].")
-    assert not a["refused"] and a["attempts"] == 2 and "[26/2025/TT-BYT – Điều" in a["answer"] and a["disclaimer"] == texts.DISCLAIMER_BHYT
+    assert (
+        not a["refused"]
+        and a["attempts"] == 2
+        and "[26/2025/TT-BYT – Điều" in a["answer"]
+        and a["disclaimer"] == texts.DISCLAIMER_BHYT
+    )
 
 
 def test_model_refusal_respected(bot):
@@ -39,7 +53,9 @@ def test_out_of_scope_never_calls_llm(bot):
     def boom(*_):
         raise AssertionError("không được gọi LLM")
 
-    assert Assistant(bot.cfg, bot.index, bot.registry, llm=boom).ask("Thời tiết Đà Nẵng ngày mai thế nào?", NOW)["refused"]
+    assert Assistant(bot.cfg, bot.index, bot.registry, llm=boom).ask(
+        "Thời tiết Đà Nẵng ngày mai thế nào?", NOW
+    )["refused"]
 
 
 def test_hybrid_needs_both_sources(bot):
@@ -73,14 +89,33 @@ def test_ollama_http(chunks):
     try:
         c = load_config("real")
         c["generation"]["base_url"] = f"http://127.0.0.1:{srv.server_port}"
-        c["retrieval"]["rerank"] = {"enabled": True, "provider": "lexical", "model": "x", "candidates": 20, "top_k": 5}
+        c["retrieval"]["rerank"] = {
+            "enabled": True,
+            "provider": "lexical",
+            "model": "x",
+            "candidates": 20,
+            "top_k": 5,
+        }
         c["retrieval"]["threshold"] = {"A": 0.3, "B": 0.3}
-        a = Assistant(c, Index(c, [x for x in chunks if x["kho"] == "A" or x["meta"]["so_van_ban"] == "26/2025/TT-BYT"], "t", cache=False)).ask(Q, NOW)
+        a = Assistant(
+            c,
+            Index(
+                c,
+                [x for x in chunks if x["kho"] == "A" or x["meta"]["so_van_ban"] == "26/2025/TT-BYT"],
+                "t",
+                cache=False,
+            ),
+        ).ask(Q, NOW)
     finally:
         srv.shutdown()
     assert not a["refused"] and "999" not in a["answer"]
     body = next(b for p, b in seen if p == "/api/chat")
-    assert body["model"] == "qwen3.5:9b" and body["stream"] is False and body["think"] is False and "NGỮ CẢNH" in body["messages"][1]["content"]
+    assert (
+        body["model"] == "qwen3.5:9b"
+        and body["stream"] is False
+        and body["think"] is False
+        and "NGỮ CẢNH" in body["messages"][1]["content"]
+    )
 
 
 def test_uncalibrated_config_refuses_to_start():
