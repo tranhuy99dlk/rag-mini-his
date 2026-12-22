@@ -9,7 +9,7 @@ from datetime import date
 from typing import Literal
 
 import httpx
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -19,6 +19,8 @@ from src.common.config import ROOT, kho_dir, load_config
 from src.generation.assistant import Assistant, vn
 
 from . import nguon
+from .khoa import bang_khoa, don_vi_theo_khoa
+from .schemas import HoiV1, PhanHoiV1, tom_tat_ho_so
 from .store import Store
 
 
@@ -37,8 +39,12 @@ class Feedback(BaseModel):
 
 
 def create_app(
-    cfg: dict | None = None, assistant: Assistant | None = None, store: Store | None = None
+    cfg: dict | None = None,
+    assistant: Assistant | None = None,
+    store: Store | None = None,
+    khoa_api: dict[str, str] | None = None,
 ) -> FastAPI:
+    """khoa_api: khóa → đơn vị; bỏ trống thì đọc TRO_LY_KHOA_<DON_VI> từ biến môi trường hoặc .env."""
     cfg = cfg or load_config()
     khoa = threading.Lock()
 
@@ -73,6 +79,7 @@ def create_app(
         yield
 
     app = FastAPI(title="Trợ lý tri thức AI – HIS/EMR và BHYT", docs_url=None, redoc_url=None, lifespan=life)
+    app.state.khoa = khoa_api if khoa_api is not None else bang_khoa(cfg)
     app.mount("/static", StaticFiles(directory=ROOT / "app/static"), name="static")
     app.include_router(nguon.router)
     T = Jinja2Templates(directory=str(ROOT / "app"))
@@ -81,50 +88,35 @@ def create_app(
     def home():
         return RedirectResponse("/tro-ly")
 
-    @app.post("/api/ask")
-    def ask(b: Ask):
-        """Cho trang /tro-ly của chính trợ lý, không cần khóa. HIS dùng /api/v1/ask. Bỏ sau đợt 1 (09_API mục 7)."""
-        tl = bot(b.don_vi)
-        screen = None
+    TRA_VE = (
+        "log_id",
+        "question",
+        "answer",
+        "citations",
+        "refused",
+        "route",
+        "as_of_date",
+        "disclaimer",
+        "warnings",
+        "latency_ms",
+    )
+
+    def tra_loi(u: str | None, question: str, as_of, screen: dict | None, session="", dept="", sc="") -> dict:
+        tl = bot(u)
         try:
-            r = tl.ask(b.question, b.as_of_date, screen)
+            r = tl.ask(question, as_of, screen)
         except httpx.HTTPError as e:
             raise HTTPException(
                 503,
                 f"không gọi được Ollama tại {cfg['generation']['base_url']} ({type(e).__name__}). Kiểm tra Ollama đang chạy và đã tải model.",
             ) from e
         r["log_id"] = app.state.store.add(
-            r,
-            b.session_id or "",
-            b.dept_code or "",
-            b.screen_code or "",
-            (cfg["version"], tl.index.kb_version, cfg["generation"]["model"]),
+            r, session, dept, sc, (cfg["version"], tl.index.kb_version, cfg["generation"]["model"])
         )
-        return {
-            k: r[k]
-            for k in (
-                "log_id",
-                "question",
-                "answer",
-                "citations",
-                "refused",
-                "route",
-                "as_of_date",
-                "disclaimer",
-                "warnings",
-                "latency_ms",
-            )
-        }
+        return {k: r[k] for k in TRA_VE} | {"kb_version": tl.index.kb_version}
 
-    @app.post("/api/feedback")
-    def feedback(b: Feedback):
-        if not app.state.store.feedback(b.log_id, b.rating):
-            raise HTTPException(404, "không tìm thấy câu trả lời")
-        return {"ok": True}
-
-    @app.get("/api/source/{chunk_id}")
-    def source(chunk_id: str, don_vi: str | None = None):
-        ix = bot(don_vi).index
+    def doan(u: str | None, chunk_id: str) -> dict:
+        ix = bot(u).index
         if chunk_id not in ix.pos:
             raise HTTPException(404, "không tìm thấy đoạn trích")
         c = ix.chunks[ix.pos[chunk_id]]
@@ -135,13 +127,17 @@ def create_app(
             )
         return {"title": c["title"], "label": c["citation_label"], "content": c["content"], "status": st}
 
-    @app.get("/api/health")
-    def health(don_vi: str | None = None):
-        tl = bot(don_vi)
+    def phan_hoi(log_id: str, rating: str) -> dict:
+        if not app.state.store.feedback(log_id, rating):
+            raise HTTPException(404, "không tìm thấy câu trả lời")
+        return {"ok": True}
+
+    def suc_khoe(u: str | None) -> dict:
+        tl = bot(u)
         return {
             "mode": cfg["mode"],
             "config_version": cfg["version"],
-            "don_vi": don_vi or cfg["kb_profile"],
+            "don_vi": u or cfg["kb_profile"],
             "kb_version": tl.index.kb_version,
             "chunks": len(tl.index.chunks),
             "dense": cfg["retrieval"]["dense"]["model"],
@@ -150,6 +146,52 @@ def create_app(
             "llm_digest": tl.llm.digest() if hasattr(tl.llm, "digest") else "",
             "threshold": cfg["retrieval"]["threshold"],
         }
+
+    # Cho trang /tro-ly và /nguon của chính trợ lý, không cần khóa, chỉ nghe 127.0.0.1.
+    # HIS dùng /api/v1. Bỏ /api/ask sau đợt 1 (09_API mục 7).
+    @app.post("/api/ask")
+    def ask(b: Ask):
+        return tra_loi(
+            b.don_vi,
+            b.question,
+            b.as_of_date,
+            None,
+            b.session_id or "",
+            b.dept_code or "",
+            b.screen_code or "",
+        )
+
+    @app.post("/api/feedback")
+    def feedback(b: Feedback):
+        return phan_hoi(b.log_id, b.rating)
+
+    @app.get("/api/source/{chunk_id}")
+    def source(chunk_id: str, don_vi: str | None = None):
+        return doan(don_vi, chunk_id)
+
+    @app.get("/api/health")
+    def health(don_vi: str | None = None):
+        return suc_khoe(don_vi)
+
+    # API v1 cho HIS (ho-so/09_API.md). Khóa quyết định đơn vị, HIS không tự chọn được kho của HIS khác.
+    @app.post("/api/v1/ask")
+    def ask_v1(b: HoiV1, u: str = Depends(don_vi_theo_khoa)):
+        ctx = b.context
+        screen = {"menu_path": ctx.screen_path} if ctx and ctx.screen_path else None
+        r = tra_loi(u, b.question, b.as_of_date, screen, sc=(ctx.screen or "") if ctx else "")
+        return r | {"record_summary": tom_tat_ho_so(ctx.record if ctx else None)}
+
+    @app.get("/api/v1/source/{chunk_id:path}")
+    def source_v1(chunk_id: str, u: str = Depends(don_vi_theo_khoa)):
+        return doan(u, chunk_id)
+
+    @app.post("/api/v1/feedback")
+    def feedback_v1(b: PhanHoiV1, u: str = Depends(don_vi_theo_khoa)):
+        return phan_hoi(b.log_id, b.rating)
+
+    @app.get("/api/v1/health")
+    def health_v1(u: str = Depends(don_vi_theo_khoa)):
+        return suc_khoe(u)
 
     @app.get("/tro-ly")
     def tro_ly(request: Request):

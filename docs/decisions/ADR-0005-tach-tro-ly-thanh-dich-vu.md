@@ -1,6 +1,6 @@
 # ADR-0005: Tách trợ lý thành dịch vụ riêng, HIS gọi qua API
 
-**Trạng thái:** Đề xuất · **Ngày:** 22/12/2026 · **Người quyết định:** Học viên
+**Trạng thái:** Đã duyệt 22/12/2026, đã có mã nguồn · **Ngày:** 22/12/2026 · **Người quyết định:** Học viên
 
 ## Bối cảnh
 Học viên yêu cầu Mini-HIS và trợ lý là hai phần riêng, để ghép được với nhiều HIS. ADR-0001 chọn một chương trình duy nhất cho đơn giản. Hiện `src/api/main.py` nhúng thẳng Mini-HIS.
@@ -30,5 +30,5 @@ Trợ lý không trả lời được "tháng này khoa nào nợ chữ ký nhi�
 - Xem lại khi: cần trợ lý tự tra nhiều hồ sơ.
 
 ## Việc cần làm
-1. [ ] Học viên duyệt `ho-so/09_API.md`.
-2. [ ] Gỡ năm chỗ đang dính ở mục 5 của tài liệu đó.
+1. [x] Học viên duyệt `ho-so/09_API.md` (22/12/2026).
+2. [x] Gỡ các chỗ dính ở mục 5 của tài liệu đó (bảy chỗ, gồm hai chỗ bổ sung).

@@ -1,6 +1,6 @@
 # ADR-0008: Đọc Excel và PDF ảnh quét trên trang Nguồn tài liệu
 
-**Trạng thái:** Đề xuất · **Ngày:** 22/12/2026 · **Người quyết định:** Học viên
+**Trạng thái:** Đã duyệt 22/12/2026 · **Ngày:** 22/12/2026 · **Người quyết định:** Học viên
 
 ## Bối cảnh
 Học viên yêu cầu ngày 22/12/2026: trang `/nguon` đọc được cả Excel và PDF ảnh quét. Bệnh viện thường có danh mục dịch vụ kỹ thuật, bảng giá, testcase ở dạng Excel. Một số văn bản cũ chỉ còn bản quét. Bản 0.4.0 đọc .docx, .pdf có chữ, .md, .txt. Gặp PDF quét thì báo lỗi (ADR-0007, `src/ingest/don_vi.py`).
@@ -37,7 +37,7 @@ Tesseract nhẹ và không cạnh tranh RAM với Qwen 9B trên máy 24 GB, như
 - Câu hỏi về số hiệu vẫn đi qua `guardrails.check_doc_refs`. Chữ nhận dạng sai số hiệu (ví dụ `13O/QĐ-BYT`) sẽ không khớp sổ và bị chặn.
 
 ## Việc cần làm
-1. [ ] Học viên duyệt ADR này và YC-TL-02.8 đến 02.10.
+1. [x] Học viên duyệt ADR này và YC-TL-02.8 đến 02.10 (22/12/2026).
 2. [ ] Chọn khoảng 10 trang quét mẫu không có dữ liệu người bệnh, đo tỷ lệ lỗi ký tự trước khi bật cho Kho B.
 3. [ ] Thêm `openpyxl` vào `pyproject.toml`, mục `ocr` vào `config.yaml`, cập nhật `ho-so/06_CAU_HINH.md` và `scripts/setup_models.sh`.
 4. [ ] Viết test TC-TL-02.8 đến 02.11. Fixture tự tạo, không dùng tài liệu thật.

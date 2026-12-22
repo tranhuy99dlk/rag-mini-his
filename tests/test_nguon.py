@@ -52,6 +52,8 @@ def web(tmp_path, monkeypatch):
     monkeypatch.setattr(nguon, "AN_TEN", tmp_path / "nguon/an_ten.txt")
     monkeypatch.setenv("KHO_DIR", str(tmp_path / "kho"))
     monkeypatch.setenv("TROLY_LOG_DB", str(tmp_path / "log.sqlite"))
+    monkeypatch.setenv("TRO_LY_KHOA_SIM", "khoa-sim")  # hai HIS, mỗi HIS một khóa (09_API mục 7)
+    monkeypatch.setenv("TRO_LY_KHOA_BV", "khoa-bv")
     goc = [r for r in nguon.doc_tho(ROOT / "data/registry/nguon.csv") if r["so_van_ban"] == "HDSD-MINI-HIS"]
     nguon.ghi(goc)
     (tmp_path / "kho").mkdir()
@@ -289,4 +291,24 @@ def test_question_types():
     assert (
         scrub("Lương điều dưỡng là bao nhiêu?")[0] == "Lương điều dưỡng là bao nhiêu?"
         and "Nguyễn Văn An" not in scrub("Bệnh nhân Nguyễn Văn An")[0]
+    )
+
+
+def test_each_his_sees_only_its_documents(web, tmp_path):
+    """TC-TH-01.3: khóa quyết định bộ tài liệu; khóa của HIS này không mở được tài liệu của HIS kia."""
+    nhap(web, quy_trinh(tmp_path / "QT.THU.01 - Bàn giao tủ thuốc trực.docx"))
+    assert duyet(web, ds(web)["QT.THU.01"]["id"]).status_code == 200
+    ap(web)
+    q = {"question": "Kiểm kê tủ thuốc trực chậm nhất bao lâu sau khi nhận bàn giao?"}
+    bv = web.post("/api/v1/ask", json=q, headers={"X-API-Key": "khoa-bv"}).json()
+    assert bv["citations"][0]["label"].startswith("[QT.THU.01")
+    sim = web.post("/api/v1/ask", json=q, headers={"X-API-Key": "khoa-sim"}).json()
+    assert not any("QT.THU.01" in c["label"] for c in sim["citations"])
+    cid = bv["citations"][0]["chunk_id"]
+    assert web.get(f"/api/v1/source/{cid}", headers={"X-API-Key": "khoa-sim"}).status_code == 404
+    assert web.get(f"/api/v1/source/{cid}", headers={"X-API-Key": "khoa-bv"}).status_code == 200
+    # HIS không tự chọn đơn vị trong gói tin được
+    assert (
+        web.post("/api/v1/ask", json=q | {"don_vi": "bv"}, headers={"X-API-Key": "khoa-sim"}).status_code
+        == 422
     )

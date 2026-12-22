@@ -1,6 +1,6 @@
 # 09. API giữa trợ lý và HIS
 
-Trạng thái: **đề xuất, chờ học viên duyệt** (bổ sung mục 6, 7 ngày 22/12/2026). Đã có: chọn đơn vị khi hỏi (`don_vi`), mỗi đơn vị một kho. Chưa có: khóa cho từng HIS, gửi kèm tình trạng hồ sơ, tách thành hai chương trình.
+Trạng thái: **học viên duyệt 22/12/2026, đã có mã nguồn** (`src/api/main.py`, `src/api/schemas.py`, `src/api/khoa.py`, `minihis/main.py`, `minihis/ket_noi.py`). Kiểm thử: `tests/test_tich_hop.py`. Mini-HIS chưa có ký điện tử (đợt 2), nên hiện chỉ gửi màn hình và vai trò, chưa gửi `record`.
 
 ## 1. Cách ghép
 
@@ -44,6 +44,7 @@ Mọi lời gọi có `X-API-Key`. Khóa xác định HIS nào, dùng kho tài l
   "as_of_date": "2026-12-22",
   "context": {
     "screen": "SIM-BA-02",
+    "screen_path": "Bệnh án điện tử > Tổng hợp hồ sơ",
     "role": "dieu_duong_hanh_chinh",
     "record": {
       "ref": "a91f",
@@ -64,16 +65,22 @@ Mọi lời gọi có `X-API-Key`. Khóa xác định HIS nào, dùng kho tài l
 ```json
 {
   "log_id": "…",
+  "question": "câu hỏi đã che thông tin cá nhân",
   "refused": false,
+  "route": "A",
+  "as_of_date": "2026-12-22",
   "record_summary": {"forms_done": 1, "forms_total": 2, "signed": 2, "need": 3,
-                     "waiting": [{"form": "NT-08", "next_role": "dai_dien_don_vi"}]},
+                     "waiting": [{"form": "NT-08", "next_role": "dai_dien_don_vi"}], "xml_errors": ["XM-07"]},
   "answer": "…",
   "citations": [{"id": "A1", "label": "[… Mục QT-KS-4.2, tr. 10]", "chunk_id": "A:…"}],
   "disclaimer": "",
   "warnings": [],
-  "kb_version": "…"
+  "kb_version": "…",
+  "latency_ms": 120
 }
 ```
+
+Không gửi `context.record` thì `record_summary` là `null`. Các trường mã (`role`, `next_role`, `ref`, `form`, `code`, `status`) chỉ nhận ký tự của mã, nên không nhét được họ tên vào. `signed` lớn hơn `need` cũng bị 422.
 
 `record_summary` do chương trình cộng từ gói tin, LLM không được tự đếm. `answer` vẫn phải có trích dẫn từ tài liệu, đúng nguyên tắc P3.
 
@@ -82,7 +89,7 @@ Mọi lời gọi có `X-API-Key`. Khóa xác định HIS nào, dùng kho tài l
 | Mã | Khi nào | HIS nên làm |
 |---|---|---|
 | 401 | Thiếu hoặc sai khóa | Báo quản trị |
-| 422 | Gói tin có trường ngoài danh sách | Sửa đầu nối, đây là chốt chặn lộ dữ liệu |
+| 422 | Gói tin có trường ngoài danh sách, hoặc chữ tự do trong trường mã | Sửa đầu nối, đây là chốt chặn lộ dữ liệu |
 | 503 | Model chưa chạy | Hiện "Trợ lý chưa sẵn sàng", không chặn công việc |
 
 ## 3. Dữ liệu được phép và không được phép
@@ -104,7 +111,7 @@ Trường lạ bị từ chối 422 thay vì bỏ qua, để đầu nối viết
 
 Kho B dùng chung cho mọi HIS. Kho A tách riêng, không trộn trong một lần đánh giá.
 
-## 5. Chỗ đang dính nhau, phải gỡ ở đợt 1
+## 5. Chỗ dính nhau đã gỡ ở đợt 1
 
 | Chỗ | Cách gỡ |
 |---|---|
@@ -116,7 +123,7 @@ Kho B dùng chung cho mọi HIS. Kho A tách riêng, không trộn trong một l
 | `src/eval/online.py` đọc thẳng CSDL Mini-HIS (`minihis.db`) | Đọc file CSV mà Mini-HIS xuất ở `/thu-nghiem/xuat/…` (bổ sung 22/12/2026) |
 | `minihis/web.py` dùng `src.common.pii.scrub` cho yêu cầu hỗ trợ | Chiều Mini-HIS → trợ lý, không vi phạm YC-TH-01.1. Giữ nguyên, xem mục 7 (bổ sung 22/12/2026) |
 
-## 6. Thư mục sau khi tách (đề xuất 22/12/2026)
+## 6. Thư mục sau khi tách (đã làm 22/12/2026)
 
 Giữ hai thư mục gốc `src/` và `minihis/`, không đổi tên module để test và lệnh `make` cũ vẫn chạy.
 
@@ -124,7 +131,7 @@ Giữ hai thư mục gốc `src/` và `minihis/`, không đổi tên module đ�
 src/                    Trợ lý RAG, cổng 8001. Không import minihis
   api/main.py           API v1 (mục 2), /nguon, /tro-ly, /api/health
   api/schemas.py        gói tin gửi và nhận; danh sách trường được phép, trường lạ trả 422
-  api/khoa.py           khóa → đơn vị (Kho A), kiểm tra X-API-Key
+  api/khoa.py           khóa → đơn vị (Kho A), kiểm tra X-API-Key; đọc .env không cần thư viện
   api/nguon.py, store.py
   ingest/ retrieval/ generation/ eval/ common/   (giữ nguyên)
 app/                    giao diện của trợ lý: nguon.html, tro_ly.html, static/
@@ -133,14 +140,15 @@ minihis/                Mini-HIS, cổng 8000
   ket_noi.py            đầu nối: gọi /api/v1/ask bằng khóa giữ ở máy chủ, dựng gói tin không danh tính
   web.py study.py db.py rules.py seed.py   (giữ nguyên)
   templates/ static/    assistant.js chuyển về đây, gọi Mini-HIS chứ không gọi thẳng trợ lý
-tests/                  test_tro_ly_*.py không import minihis; test_minihis_*.py chạy được khi trợ lý tắt
+tests/test_tich_hop.py  khóa, 422, record_summary, chép trợ lý sang thư mục không có minihis/ vẫn chạy
+scripts/tao_khoa.py     make khoa: tạo khóa cho từng đơn vị vào .env, khóa đã có thì giữ
 ```
 
-`make run` mở cả hai. `make run-tro-ly` và `make run-his` chạy riêng từng chương trình.
+`make run` mở cả hai. `make run-tro-ly` và `make run-his` chạy riêng từng chương trình. Trợ lý vẫn giữ `/api/ask`, `/api/source`, `/api/feedback` không khóa cho trang `/tro-ly` của chính nó; HIS chỉ dùng `/api/v1`.
 
-## 7. Cần học viên chốt trước khi code
+## 7. Đã chốt (học viên duyệt 22/12/2026)
 
-| # | Câu hỏi | Đề xuất |
+| # | Câu hỏi | Đã chốt |
 |---|---|---|
 | 1 | Khóa API để ở đâu | `.env` (đã nằm trong `.gitignore`): mỗi đơn vị một biến `TRO_LY_KHOA_<DON_VI>`. `config.yaml` chỉ ghi địa chỉ trợ lý, không ghi khóa |
 | 2 | `/api/ask` cũ còn giữ không | Giữ đến hết đợt 1 để thử nghiệm khả dụng không gián đoạn, rồi bỏ |

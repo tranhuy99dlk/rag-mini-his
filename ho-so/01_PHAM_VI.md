@@ -39,8 +39,8 @@ Trạng thái chỉ nhận ba giá trị: `làm`, `để sau`, `bỏ`. Đợt 0 
 | CN-TL-02 | Trợ lý | Nguồn tài liệu: nhập thư mục trên web, duyệt, hiệu lực, hạn dùng, văn bản thay thế | làm | 0 | /nguon | - |
 | CN-TL-04 | Trợ lý | Đọc tài liệu riêng của từng đơn vị, trả lời theo đơn vị được chọn | làm | 0 | /tro-ly | - |
 | CN-TL-03 | Trợ lý | Thử nghiệm khả dụng, đo thời gian, SUS | làm | 0 | /thu-nghiem | - |
-| CN-TH-01 | Tích hợp | Trợ lý chạy thành dịch vụ riêng, có API và khóa cho từng HIS | làm | 1 | - | - |
-| CN-TH-02 | Tích hợp | Mini-HIS gọi trợ lý qua API, gửi kèm tình trạng hồ sơ không có danh tính | làm | 1 | - | - |
+| CN-TH-01 | Tích hợp | Trợ lý chạy thành dịch vụ riêng, có API và khóa cho từng HIS | làm | 0 | - | - |
+| CN-TH-02 | Tích hợp | Mini-HIS gọi trợ lý qua API, gửi kèm tình trạng hồ sơ không có danh tính | làm | 0 | - | - |
 | CN-CL-01 | Cận lâm sàng | Tiếp nhận mẫu và phiếu thực hiện | làm | 1 | SIM-CL-01 | - |
 | CN-CL-02 | Cận lâm sàng | Nhập, duyệt và xem kết quả | làm | 1 | SIM-CL-02 | - |
 | CN-KY-01 | Ký điện tử | Nạp ảnh chữ ký, mã PIN, kiểm tra số nhân viên ký được | làm | 2 | SIM-KY-01 | - |

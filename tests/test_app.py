@@ -62,7 +62,9 @@ def test_all_pages(client):
     ]:
         r = client.get(u)
         assert r.status_code == 200, (u, r.status_code)
-        assert not re.search(r"(?:src|href)=[\"'](?:https?:)?//", r.text), f"tải tài nguyên ngoài: {u}"
+        assert not re.search(r"(?:\bsrc=|<link[^>]*\bhref=)[\"'](?:https?:)?//", r.text), (
+            f"tải tài nguyên ngoài: {u}"
+        )
     assert client.get("/his/kham/999999").status_code == 404
 
 
@@ -70,14 +72,18 @@ def test_assistant_pages(api):
     for u in ["/tro-ly", "/kho-tri-thuc", "/nguon", "/api/health"]:
         r = api.get(u)
         assert r.status_code == 200, (u, r.status_code)
-        assert not re.search(r"(?:src|href)=[\"'](?:https?:)?//", r.text), f"tải tài nguyên ngoài: {u}"
+        assert not re.search(r"(?:\bsrc=|<link[^>]*\bhref=)[\"'](?:https?:)?//", r.text), (
+            f"tải tài nguyên ngoài: {u}"
+        )
         assert "/his/" not in r.text, f"trợ lý không được biết đường dẫn của HIS: {u}"
 
 
-def test_his_runs_without_assistant(client):
+def test_his_runs_without_assistant(his_mot_minh):
     """TC-TH-02.1: trợ lý tắt, Mini-HIS vẫn khám, thu tiền; nút trợ lý báo chưa sẵn sàng."""
-    assert client.get("/his/kham").status_code == client.get("/his/thu-tien").status_code == 200
-    r = client.post("/api/ask", json={"question": "Bảng kê báo BK-03 xử lý thế nào?"})
+    c = his_mot_minh
+    assert c.get("/his/kham").status_code == c.get("/his/thu-tien").status_code == 200
+    assert "ok=" in post(c, f"/his/kham/{eid_of(2)}/luu", weight="60")
+    r = c.post("/api/ask", json={"question": "Bảng kê báo BK-03 xử lý thế nào?"})
     assert r.status_code == 503 and "chưa sẵn sàng" in r.json()["detail"]
 
 
@@ -195,10 +201,9 @@ def test_study_flow_and_report(client):
         page = client.get(f"/his/bang-ke?eid={e}").text
         assert ("assistant.js" in page) == (cond == "co_tro_ly")
         if cond == "co_tro_ly":
-            assert (
-                client.post("/api/ask", json={"question": "Bảng kê báo BK-03 xử lý thế nào?"}).status_code
-                == 503
-            )
+            assert client.post("/api/ask", json={"question": "Bảng kê báo BK-03 xử lý thế nào?"}).json()[
+                "citations"
+            ]
         else:
             assert (
                 client.post("/api/ask", json={"question": "Bảng kê báo BK-03 xử lý thế nào?"}).status_code

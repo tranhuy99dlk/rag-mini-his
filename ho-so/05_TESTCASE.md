@@ -41,6 +41,12 @@ Cột "Tự động" ghi tên hàm trong `tests/`. "Chưa" nghĩa là chưa có 
 | TC-TL-02.7 | CN-TL-02 | BT | Nhập tên cần ẩn | Kho và sổ không còn tên đó | test_hide_names |
 | TC-TL-04.1 | CN-TL-04 | L | Hỏi đơn vị chưa có tài liệu | Báo cần nhập và duyệt | test_import_review_ask |
 | TC-TL-03.1 | CN-TL-03 | BT | Làm nhiệm vụ ở hai điều kiện | Điều kiện đối chứng không gọi được trợ lý | test_study_flow_and_report |
+| TC-TH-01.1 | CN-TH-01 | Q | Gọi trợ lý không có khóa hoặc sai khóa | Bị từ chối 401 | test_v1_needs_key |
+| TC-TH-01.2 | CN-TH-01 | BT | Xóa `minihis/`, chạy trợ lý | Trả lời được | test_assistant_runs_without_minihis |
+| TC-TH-01.3 | CN-TH-01 | Q | Khóa của HIS thứ hai hỏi tài liệu của HIS thứ nhất | Không trả về tài liệu đó | test_each_his_sees_only_its_documents |
+| TC-TH-02.1 | CN-TH-02 | L | Tắt trợ lý rồi khám, thu tiền | Mini-HIS chạy bình thường, nút trợ lý báo chưa kết nối | test_his_runs_without_assistant |
+| TC-TH-02.2 | CN-TH-02 | L | Gói tin có trường ho_ten | Trợ lý từ chối 422 | test_unknown_fields_rejected |
+| TC-TH-02.3 | CN-TH-02 | BT | Hồ sơ cần 6 chữ ký, đã có 5 | Trả lời 5/6 và nêu vai trò ký tiếp | test_record_summary_counted_by_program |
 
 ## Phần chờ code
 
@@ -58,12 +64,6 @@ Cột "Tự động" ghi tên hàm trong `tests/`. "Chưa" nghĩa là chưa có 
 | TC-DU-02.1 | CN-DU-02 | BT | Hai lô, lô hết hạn sớm không đủ số lượng | Lấy hết lô sớm, phần còn lại lấy lô sau | Chờ code |
 | TC-DU-02.2 | CN-DU-02 | B | Lô hết hạn đúng hôm nay | [cần xác nhận: còn dùng được trong ngày hay không] | Chờ code |
 | TC-DU-02.3 | CN-DU-02 | L | Phát khi chưa thu tiền; phát quá tồn | Báo KH-03; KH-01 | Chờ code |
-| TC-TH-01.1 | CN-TH-01 | Q | Gọi trợ lý không có khóa hoặc sai khóa | Bị từ chối 401 | Chờ code |
-| TC-TH-01.2 | CN-TH-01 | BT | Xóa `minihis/`, chạy trợ lý | Trả lời được | Chờ code |
-| TC-TH-01.3 | CN-TH-01 | Q | Khóa của HIS thứ hai hỏi tài liệu của HIS thứ nhất | Không trả về tài liệu đó | Chờ code |
-| TC-TH-02.1 | CN-TH-02 | L | Tắt trợ lý rồi khám, thu tiền | Mini-HIS chạy bình thường, nút trợ lý báo chưa kết nối | Chờ code |
-| TC-TH-02.2 | CN-TH-02 | L | Gói tin có trường ho_ten | Trợ lý từ chối 422 | Chờ code |
-| TC-TH-02.3 | CN-TH-02 | BT | Hồ sơ cần 6 chữ ký, đã có 5 | Trả lời 5/6 và nêu vai trò ký tiếp | Chờ code |
 | TC-TL-02.8 | CN-TL-02 | BT | Nhập file .xlsx hai sheet, hỏi một ô ở sheet thứ hai | Trả lời đúng, trích dẫn ghi tên sheet và dòng | Chờ code |
 | TC-TL-02.9 | CN-TL-02 | BT | Nhập PDF ảnh quét tiếng Việt có dấu | Đọc được, nguồn ghi "chữ nhận dạng", chờ duyệt | Chờ code |
 | TC-TL-02.10 | CN-TL-02 | L | Máy chưa cài công cụ nhận dạng chữ, hoặc trang quét mờ | Báo rõ lý do, không nạp trang đó | Chờ code |

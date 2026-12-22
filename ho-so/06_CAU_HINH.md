@@ -23,7 +23,10 @@ flowchart LR
 | Sửa câu nhắc cho LLM, câu từ chối | `src/generation/texts.py` | `make test` |
 | Thêm tài liệu đơn vị hoặc văn bản pháp quy | Trang **Nguồn tài liệu** (`/nguon`): chọn thư mục, xem lại, duyệt, bấm Áp dụng | Không |
 | Sửa ngày hiệu lực, hạn dùng, văn bản thay thế | Trang Nguồn tài liệu, hoặc mở `data/registry/nguon.csv` bằng Excel | Bấm Áp dụng, hoặc `make build` |
-| Thêm một đơn vị, một HIS khác | `config.yaml` → `don_vi` | Khởi động lại |
+| Thêm một đơn vị, một HIS khác | `config.yaml` → `don_vi`; HIS mới gọi `POST /api/v1/ask` với khóa `TRO_LY_KHOA_<ĐƠN VỊ>` (`ho-so/09_API.md` mục 4) | `make khoa`, khởi động lại |
+| Đổi khóa của một HIS | Xóa dòng `TRO_LY_KHOA_…` trong `.env` (không commit) | `make khoa`, khởi động lại cả hai |
+| Đổi cổng hoặc địa chỉ trợ lý | `Makefile` → `PORT_TRO_LY` và `config.yaml` → `tich_hop.tro_ly_url`, hai chỗ phải khớp | `make run` |
+| Mini-HIS dùng bộ tài liệu khác | `config.yaml` → `tich_hop.his_don_vi` | Khởi động lại |
 | Sửa HDSD | `docs/hdsd_sim/HDSD_Mini-HIS.md` | `make build`, `make test` |
 | Đổi người ký, thứ tự ký | `docs/bo_tai_lieu/quy_trinh_ky.csv` và bảng tương ứng trong `BO_1_….md` | `make build`, `make test` |
 | Có quyết định XML mới | `docs/bo_tai_lieu/truong_xml.csv` và bảng tương ứng trong `BO_2_….md` | `make build`, `make test` |

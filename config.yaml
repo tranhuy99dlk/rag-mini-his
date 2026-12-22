@@ -18,6 +18,10 @@ modes:
 
 don_vi: {sim: "Mini-HIS (mẫu)", bv: "Bệnh viện"}   # mỗi đơn vị một bộ tài liệu riêng; văn bản pháp quy dùng chung
 kb_profile: sim                 # đơn vị mặc định
+tich_hop:                       # Mini-HIS gọi trợ lý qua API v1 (ho-so/09_API.md). Khóa nằm ở .env, không ghi ở đây
+  tro_ly_url: http://127.0.0.1:8001   # phải khớp PORT_TRO_LY trong Makefile
+  his_don_vi: sim               # Mini-HIS dùng khóa TRO_LY_KHOA_SIM, tức bộ tài liệu của đơn vị sim
+  timeout_s: 200                # lâu hơn generation.timeout_s để trợ lý kịp báo lỗi Ollama
 text: {segmenter: pyvi}
 
 chunking: {policy: merge, min_words: 300, max_words: 500}   # kho A. per_qt = mỗi quy trình một đoạn (ADR-0003)

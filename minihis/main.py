@@ -17,6 +17,7 @@ from pydantic import BaseModel, Field
 
 from . import study, web
 from .db import connect, db_path
+from .ket_noi import KetNoi, TroLyChuaSanSang
 
 
 class Hoi(BaseModel):
@@ -35,7 +36,7 @@ class Event(BaseModel):
     screen_code: str = Field("", max_length=20)
 
 
-def create_app(tro_ly=None) -> FastAPI:
+def create_app(tro_ly: KetNoi | None = None) -> FastAPI:
     """tro_ly: đầu nối tới trợ lý; None thì Mini-HIS chạy một mình, nút trợ lý báo chưa sẵn sàng."""
 
     @asynccontextmanager
@@ -55,7 +56,7 @@ def create_app(tro_ly=None) -> FastAPI:
 
     def can_tro_ly():
         if app.state.tro_ly is None:
-            raise HTTPException(503, "Trợ lý chưa sẵn sàng. Mini-HIS vẫn dùng bình thường.")
+            raise TroLyChuaSanSang("chưa cấu hình đầu nối")
         return app.state.tro_ly
 
     @app.get("/")
@@ -96,4 +97,4 @@ def create_app(tro_ly=None) -> FastAPI:
     return app
 
 
-app = create_app()
+app = create_app(KetNoi.tu_cau_hinh())

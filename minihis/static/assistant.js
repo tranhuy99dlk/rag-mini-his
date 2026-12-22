@@ -41,6 +41,8 @@
       else if (m = t.match(/^[-*]\s+(.*)/)) { if (!list || list.tagName !== "UL") { list = el("ul"); a.append(list); } const li = el("li"); inline(li, m[1], d.citations); list.append(li); }
       else { list = null; const p = el("p"); inline(p, t, d.citations); a.append(p); }
     }
+    const hs = d.record_summary; // số do chương trình đếm từ gói tin, không phải LLM (09_API mục 2)
+    if (hs) a.prepend(el("div", "ka-note", "Hồ sơ đang mở: đã ký " + hs.signed + "/" + hs.need + " chữ ký, xong " + hs.forms_done + "/" + hs.forms_total + " phiếu" + (hs.waiting.length ? ". Chờ ký: " + hs.waiting.map(x => x.form + (x.next_role ? " (" + x.next_role + ")" : "")).join(", ") : "")));
     d.warnings.forEach(w => a.append(el("div", "ka-note", w))); if (d.disclaimer) a.append(el("div", "ka-dis", d.disclaimer));
     const fb = el("div", "ka-fb"); fb.append("Câu trả lời này:");
     [["huu_ich", "Hữu ích"], ["khong_huu_ich", "Không hữu ích"], ["sai", "Sai"]].forEach(([k, n]) => { const b = el("button", "", n); b.type = "button"; b.onclick = async () => { const r = await fetch("/api/feedback", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({log_id: d.log_id, rating: k})}); fb.textContent = r.ok ? "Đã ghi nhận: " + n + "." : "Chưa gửi được phản hồi, thử lại sau."; }; fb.append(b); });
